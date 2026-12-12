@@ -483,6 +483,7 @@ if __name__ == "__main__":
 | 硅基流动       | [点击获取](https://cloud.siliconflow.cn/account/ak)                                       | https://api.siliconflow.cn/v1                            |
 | DMXAPI     | [点击获取](https://www.dmxapi.cn/token)                                                   | https://www.dmxapi.cn/v1                                 |
 | 聚光AI       | [点击获取](https://ai.juguang.chat/console/token)                                         | https://ai.juguang.chat/v1                               |
+| UnderSky   | [点击获取](https://undersky.ai/join/DOCUTRANS?utm_source=github&utm_medium=readme&utm_campaign=docutranslate) | https://api.undersky.ai/v1                               |
 
 ### 2. PDF解析引擎（不需要翻译PDF的无需关心此处）
 
