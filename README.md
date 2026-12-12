@@ -483,6 +483,7 @@ Translation functionality relies on Large Language Models. You need to obtain a 
 | SiliconFlow | [Click to Get](https://cloud.siliconflow.cn/account/ak) | https://api.siliconflow.cn/v1 |
 | DMXAPI | [Click to Get](https://www.dmxapi.cn/token) | https://www.dmxapi.cn/v1 |
 | Juguang AI | [Click to Get](https://ai.juguang.chat/console/token) | https://ai.juguang.chat/v1 |
+| UnderSky | [Click to Get](https://undersky.ai/join/DOCUTRANS?utm_source=github&utm_medium=readme&utm_campaign=docutranslate) | https://api.undersky.ai/v1 |
 
 ### 2. PDF Parsing Engine (Skip if you don't need to translate PDFs)
 
