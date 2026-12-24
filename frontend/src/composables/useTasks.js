@@ -520,7 +520,9 @@ export function useTasks(settings, glossary, i18n) {
                     if (d.download_ready && !d.error_flag) {
                         task.downloads = d.downloads || {};
                         task.attachment = d.attachment || {};
-                        task.statusClass = 'text-success';
+                        // 术语表提取失败也需要提示，但不代表正文翻译不完整。
+                        const glossaryFailed = d.statistics?.glossary?.unresolved_errors > 0;
+                        task.statusClass = d.is_partial || glossaryFailed ? 'text-warning' : 'text-success';
                     } else {
                         task.statusClass = 'text-danger';
                         task.statusMessage = d.error_flag ? (d.status_message || 'Failed') : d.status_message;

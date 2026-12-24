@@ -33,6 +33,7 @@ from docutranslate.config import TASK_MAX_COUNT, TEMP_CLEANUP_AGE_HOURS
 from docutranslate.core.schemas import TranslatePayload
 from docutranslate.core.file_types import detect_workflow
 from docutranslate.core.params import resolve_auto_payload
+from docutranslate.core.task_status import stage_statistics
 from docutranslate.core.factory import create_workflow_from_payload
 from docutranslate.utils.utils import mask_secrets
 from docutranslate.workflow.ass_workflow import AssWorkflow
@@ -560,9 +561,23 @@ class TranslationService:
             statistics = workflow.get_statistics()
             task_logger.info(f"收集统计信息: {statistics}")
 
+            # 术语提取失败不代表正文保留了原文，两个阶段分别报告。
+            warnings = []
+            for stage, description in (
+                ("translation", "个正文分块翻译失败，对应段落保留了原文"),
+                ("glossary", "个术语表提取请求失败"),
+            ):
+                counters = stage_statistics(statistics, stage)
+                if counters["unresolved_errors"] > 0:
+                    warning = f"{counters['unresolved_errors']}/{counters['request_count']} {description}"
+                    warnings.append(warning)
+                    task_logger.warning("%s（失败率 %.1f%%）", warning, counters["unresolved_error_rate"] * 100)
+            summary = "翻译完成，但" + "。".join(warnings) + "。" if warnings else "翻译完成！"
+            status_message = f"{summary}用时 {duration:.2f} 秒。"
+
             task_state.update(
                 {
-                    "status_message": f"翻译完成！用时 {duration:.2f} 秒。",
+                    "status_message": status_message,
                     "download_ready": True,
                     "error_flag": False,
                     "progress_percent": 100,
