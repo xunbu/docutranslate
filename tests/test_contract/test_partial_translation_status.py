@@ -8,6 +8,7 @@ original text (issue #62). The failure count was only reachable by reading
 ``statistics.total.unresolved_errors`` and nothing surfaced it.
 """
 import asyncio
+import json
 import time
 
 import pytest
@@ -16,11 +17,12 @@ from docutranslate.agents import agent as agent_module
 from docutranslate.core.schemas import MarkdownWorkflowParams
 from docutranslate.core.task_status import (
     is_partial,
-    statistics_totals,
+    stage_statistics,
     task_status,
     task_statistics,
 )
 from docutranslate.server.core import TranslationService, _create_default_task_state
+from test_mcp_workflow_sdk_fixes import fake_mcp_server_module
 
 MARKDOWN = (
     "# Title\n\n"
@@ -29,14 +31,16 @@ MARKDOWN = (
 ).encode()
 
 
-def _statistics(unresolved: int, requests: int) -> dict:
-    rate = unresolved / requests if requests else 0.0
+def _statistics(unresolved: int, requests: int, glossary_errors=None) -> dict:
+    def counters(errors, count):
+        return {"request_count": count, "unresolved_errors": errors,
+                "unresolved_error_rate": errors / count if count else 0.0}
+
+    glossary_requests = 0 if glossary_errors is None else 2
     return {
-        "glossary": None,
-        "translation": {"request_count": requests, "unresolved_errors": unresolved,
-                        "unresolved_error_rate": rate},
-        "total": {"request_count": requests, "unresolved_errors": unresolved,
-                  "unresolved_error_rate": rate},
+        "glossary": None if glossary_errors is None else counters(glossary_errors, glossary_requests),
+        "translation": counters(unresolved, requests),
+        "total": counters(unresolved + (glossary_errors or 0), requests + glossary_requests),
     }
 
 
@@ -92,15 +96,11 @@ def failing_llm(monkeypatch):
     return transport
 
 
-def test_statistics_totals_tolerates_partial_payloads():
-    assert statistics_totals(None) == {"request_count": 0, "unresolved_errors": 0,
-                                       "unresolved_error_rate": 0.0}
-    assert statistics_totals({}) == {"request_count": 0, "unresolved_errors": 0,
-                                     "unresolved_error_rate": 0.0}
-    assert statistics_totals({"total": None})["unresolved_errors"] == 0
-    assert statistics_totals({"total": {"unresolved_errors": 3, "request_count": 4,
-                                        "unresolved_error_rate": 0.75}}) == {
-        "request_count": 4, "unresolved_errors": 3, "unresolved_error_rate": 0.75}
+@pytest.mark.parametrize("statistics", [None, {}, {"translation": None}, {"total": {"unresolved_errors": 1}}])
+def test_missing_translation_statistics_do_not_imply_source_fallback(statistics):
+    assert stage_statistics(statistics, "translation") == {
+        "request_count": 0, "unresolved_errors": 0, "unresolved_error_rate": 0.0}
+    assert not is_partial({"download_ready": True, "statistics": statistics})
 
 
 @pytest.mark.parametrize("state,expected", [
@@ -134,7 +134,7 @@ async def test_failed_chunks_are_reported_in_status_and_statistics(failing_llm):
     await service._perform_translation(task_id, _payload(), MARKDOWN, "demo.md")
 
     statistics = state["statistics"]
-    totals = statistics_totals(statistics)
+    totals = stage_statistics(statistics, "translation")
     assert totals["request_count"] > 0
     assert totals["unresolved_errors"] == totals["request_count"]
 
@@ -151,14 +151,18 @@ async def test_failed_chunks_are_reported_in_status_and_statistics(failing_llm):
     assert task_status(state) == "completed"
     assert task_statistics(state) is statistics
 
-    service.tasks_state.pop(task_id, None)
-    service.tasks_log_queues.pop(task_id, None)
-    service.tasks_log_histories.pop(task_id, None)
+    await service.release_task(task_id)
 
 
 @pytest.mark.asyncio
-async def test_successful_translation_keeps_the_plain_completion_message():
-    """The success path must stay byte-identical when every chunk succeeds."""
+@pytest.mark.parametrize("translation_errors", [0, 1])
+@pytest.mark.parametrize("glossary_errors", [0, 1])
+async def test_stage_failures_reported_separately(
+    translation_errors, glossary_errors, fake_mcp_server_module, monkeypatch
+):
+    import docutranslate.app as app
+
+    statistics = _statistics(translation_errors, 3, glossary_errors)
     service = TranslationService()
     service.main_event_loop = asyncio.get_running_loop()
     service.httpx_client = None
@@ -176,7 +180,7 @@ async def test_successful_translation_keeps_the_plain_completion_message():
             return None
 
         def get_statistics(self):
-            return _statistics(0, 3)
+            return statistics
 
     service._create_workflow = lambda *args, **kwargs: Workflow()
     service._build_export_map = lambda *args, **kwargs: {
@@ -187,9 +191,24 @@ async def test_successful_translation_keeps_the_plain_completion_message():
 
     assert state["error_flag"] is False
     assert state["download_ready"] is True
-    assert state["status_message"].startswith("翻译完成！")
-    assert is_partial(state) is False
-
-    service.tasks_state.pop(task_id, None)
-    service.tasks_log_queues.pop(task_id, None)
-    service.tasks_log_histories.pop(task_id, None)
+    monkeypatch.setattr(app, "translation_service", service)
+    http_status = json.loads((await app.service_get_status(task_id)).body)
+    server = fake_mcp_server_module.create_mcp_server(translation_service=service)
+    mcp_text = await server.tools["get_task_status"](task_id)
+    headline = mcp_text.splitlines()[0]
+    mcp_status = json.loads(mcp_text.split("Full status details:")[1])
+    for status in (http_status, mcp_status):
+        assert status["status"] == "completed"
+        assert status["is_partial"] is bool(translation_errors)
+        assert status["statistics"] == statistics
+        assert status["download_ready"] is True
+    message = http_status["status_message"]
+    assert ("1/3 个正文分块" in message) == bool(translation_errors)
+    assert ("保留了原文" in message) == bool(translation_errors)
+    assert ("1/2 个术语表提取请求失败" in message) == bool(glossary_errors)
+    assert ("1/3 chunks failed" in headline) == bool(translation_errors)
+    assert ("1/2 glossary extraction requests failed" in headline) == bool(glossary_errors)
+    if not translation_errors and not glossary_errors:
+        assert message.startswith("翻译完成！")
+        assert headline == "Translation completed successfully!"
+    await service.release_task(task_id)

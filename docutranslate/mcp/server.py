@@ -42,7 +42,7 @@ from docutranslate.server import (
 from docutranslate import __version__
 from docutranslate.core.schemas import TranslatePayload, BaseWorkflowParams, UniversalParamsMixin
 from docutranslate.core.params import INHERIT, normalize_empty_text
-from docutranslate.core.task_status import task_status, task_statistics, is_partial, statistics_totals
+from docutranslate.core.task_status import task_status, task_statistics, is_partial, stage_statistics
 from docutranslate.core.file_types import formats_info
 from docutranslate.logger import global_logger
 from pydantic import TypeAdapter
@@ -665,14 +665,20 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
             # If completed, show user-friendly format with download info
             if status == "completed":
                 if status_dict.get("is_partial"):
-                    totals = statistics_totals(status_dict.get("statistics"))
+                    translation = stage_statistics(status_dict["statistics"], "translation")
                     headline = (
-                        f"Translation finished, but {totals['unresolved_errors']}/"
-                        f"{totals['request_count']} chunks failed and kept their source text. "
+                        f"Translation finished, but {translation['unresolved_errors']}/"
+                        f"{translation['request_count']} chunks failed and kept their source text. "
                         "Review the result before using it."
                     )
                 else:
                     headline = "Translation completed successfully!"
+                glossary = stage_statistics(status_dict["statistics"], "glossary")
+                if glossary["unresolved_errors"] > 0:
+                    headline += (
+                        f" Warning: {glossary['unresolved_errors']}/{glossary['request_count']} "
+                        "glossary extraction requests failed."
+                    )
                 response_parts = [
                     headline,
                     f"Task ID: {task_id}",

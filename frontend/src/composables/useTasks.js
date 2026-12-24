@@ -520,9 +520,9 @@ export function useTasks(settings, glossary, i18n) {
                     if (d.download_ready && !d.error_flag) {
                         task.downloads = d.downloads || {};
                         task.attachment = d.attachment || {};
-                        // 有分块失败时导出仍是成功的，但内容可能保留了原文：
-                        // 用 warning 色提示，不要和完整翻译一样显示为绿色成功。
-                        task.statusClass = d.is_partial ? 'text-warning' : 'text-success';
+                        // 术语表提取失败也需要提示，但不代表正文翻译不完整。
+                        const glossaryFailed = d.statistics?.glossary?.unresolved_errors > 0;
+                        task.statusClass = d.is_partial || glossaryFailed ? 'text-warning' : 'text-success';
                     } else {
                         task.statusClass = 'text-danger';
                         task.statusMessage = d.error_flag ? (d.status_message || 'Failed') : d.status_message;

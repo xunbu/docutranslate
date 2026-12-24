@@ -140,8 +140,13 @@ test('task validation and payload use the task workflow without changing the sel
     }
 });
 
-for (const [partial, expectedClass] of [[true, 'text-warning'], [false, 'text-success']]) {
-    test(`finished task with is_partial=${partial} is styled ${expectedClass}`, async () => {
+for (const [partial, glossaryErrors, expectedClass] of [
+    [true, 0, 'text-warning'],
+    [false, 1, 'text-warning'],
+    [false, 0, 'text-success'],
+    [undefined, undefined, 'text-success'],
+]) {
+    test(`finished task with is_partial=${partial}, glossary errors=${glossaryErrors} is styled ${expectedClass}`, async () => {
         const originalFetch = globalThis.fetch;
         const originalSetInterval = globalThis.setInterval;
         const originalClearInterval = globalThis.clearInterval;
@@ -162,6 +167,7 @@ for (const [partial, expectedClass] of [[true, 'text-warning'], [false, 'text-su
                 json: async () => ({
                     is_processing: false, download_ready: true, downloads: {},
                     error_flag: false, is_partial: partial,
+                    statistics: glossaryErrors === undefined ? undefined : { glossary: { unresolved_errors: glossaryErrors } },
                     status_message: partial ? '翻译完成，但 2/2 个分块失败' : '翻译完成！'
                 })
             };

@@ -17,20 +17,20 @@ def _as_float(value) -> float:
         return 0.0
 
 
-def statistics_totals(statistics) -> dict:
-    """Read the aggregate counters out of a workflow statistics dict.
+def stage_statistics(statistics, stage: str) -> dict:
+    """Read one stage's counters. Totals mix glossary requests and translation chunks.
 
     ``Workflow.get_statistics()`` returns ``{"glossary", "translation", "total"}``.
     A surface may only hold partial information (or none at all), so every field
     falls back to its zero value instead of raising on the status endpoint.
     """
-    total = statistics.get("total") if isinstance(statistics, dict) else None
-    if not isinstance(total, dict):
+    counters = statistics.get(stage) if isinstance(statistics, dict) else None
+    if not isinstance(counters, dict):
         return dict(_ZERO_TOTALS)
     return {
-        "request_count": _as_int(total.get("request_count")),
-        "unresolved_errors": _as_int(total.get("unresolved_errors")),
-        "unresolved_error_rate": _as_float(total.get("unresolved_error_rate")),
+        "request_count": _as_int(counters.get("request_count")),
+        "unresolved_errors": _as_int(counters.get("unresolved_errors")),
+        "unresolved_error_rate": _as_float(counters.get("unresolved_error_rate")),
     }
 
 
@@ -46,7 +46,7 @@ def is_partial(state) -> bool:
         return False
     if not state.get("download_ready"):
         return False
-    return statistics_totals(task_statistics(state))["unresolved_errors"] > 0
+    return stage_statistics(task_statistics(state), "translation")["unresolved_errors"] > 0
 
 
 def task_status(state):
