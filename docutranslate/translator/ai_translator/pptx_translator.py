@@ -7,7 +7,6 @@ from io import BytesIO
 from typing import Self, Literal, List, Dict, Any, Tuple
 
 from pptx import Presentation
-from pptx.enum.shapes import MSO_SHAPE_TYPE
 from pptx.enum.text import MSO_AUTO_SIZE
 from pptx.oxml.ns import qn
 from pptx.text.text import _Paragraph, TextFrame
@@ -229,19 +228,23 @@ class PPTXTranslator(AiTranslator):
         flush_segment()
 
     def _process_shape(self, shape, elements: List[Dict[str, Any]], texts: List[str]):
-        if shape.shape_type == MSO_SHAPE_TYPE.GROUP:
-            for child_shape in shape.shapes:
+        # 不能靠 shape.shape_type 判断组合：自定义几何/OLE/旧艺术字这类 p:sp 没有可识别
+        # 形状类型，python-pptx 会抛 NotImplementedError，一个形状就把整份 PPT 翻译打断。
+        # 改成看有没有子形状，其余能力用 getattr 兜底。
+        children = getattr(shape, "shapes", None)
+        if children is not None:
+            for child_shape in children:
                 self._process_shape(child_shape, elements, texts)
             return
 
-        if shape.has_table:
+        if getattr(shape, "has_table", False):
             for row in shape.table.rows:
                 for cell in row.cells:
                     if hasattr(cell, "text_frame") and cell.text_frame:
                         self._process_text_frame(cell.text_frame, elements, texts)
             return
 
-        if shape.has_text_frame:
+        if getattr(shape, "has_text_frame", False):
             try:
                 self._process_text_frame(shape.text_frame, elements, texts)
             except Exception:
