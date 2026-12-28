@@ -231,6 +231,7 @@ def test_provider_usage_parsers(provider, response, expected):
         ("volces", "volcengine"),
         ("siliconflow", "siliconflow"),
         ("openrouter", "openrouter"),
+        ("trustedrouter", "trustedrouter"),
         ("litellm", "litellm"),
         ("ollama", "ollama"),
     ],

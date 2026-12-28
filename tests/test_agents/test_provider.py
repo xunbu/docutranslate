@@ -70,6 +70,7 @@ class TestProviderType:
             "siliconflow",
             "deepseek",
             "openrouter",
+            "trustedrouter",
             "mimo",
             "litellm",
             "default",

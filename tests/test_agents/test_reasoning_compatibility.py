@@ -103,6 +103,29 @@ def test_provider_adapters_build_current_chat_completion_fields(
         assert data[key] == value
 
 
+@pytest.mark.parametrize(
+    ("provider", "base_url", "title"),
+    [
+        ("trustedrouter", "https://api.trustedrouter.com/v1", "DocuTranslate"),
+        (None, "https://api.trustedrouter.com/v1", "DocuTranslate"),
+        ("trustedrouter", "https://example.invalid/v1", None),
+        ("openrouter", "https://openrouter.ai/api/v1", None),
+    ],
+)
+def test_app_title_is_sent_to_trustedrouter_only(provider, base_url, title):
+    agent = make_agent(provider, "openai/gpt-5.6", "default", base_url=base_url)
+    headers, _ = agent._prepare_request_data("hello", "translate")
+    assert headers.get("X-Title") == title
+
+
+def test_trustedrouter_uses_the_neutral_effort_field_not_openrouters():
+    assert get_reasoning_adapter("trustedrouter").provider == "trustedrouter"
+    for thinking, effort in (("enable", "medium"), ("disable", "none")):
+        data = request_data(make_agent("trustedrouter", "openai/gpt-5.6", thinking))
+        assert data["reasoning_effort"] == effort
+        assert "reasoning" not in data
+
+
 def test_minimax_m3_uses_adaptive_protocol_and_splits_reasoning():
     enabled = request_data(make_agent("minimax", "MiniMax-M3", "enable"))
     disabled = request_data(make_agent("minimax", "MiniMax-M3", "disable"))
@@ -459,6 +482,7 @@ def test_leading_minimax_think_block_is_removed_from_translation():
     [
         ("api.minimaxi.com", "minimax"),
         ("openrouter.ai", "openrouter"),
+        ("api.trustedrouter.com", "trustedrouter"),
         ("workspace.cn-beijing.maas.aliyuncs.com", "aliyuncs"),
         ("dashscope-intl.aliyuncs.com", "aliyuncs"),
         ("127.0.0.1:11434", "ollama"),

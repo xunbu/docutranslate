@@ -25,6 +25,7 @@ _ADAPTERS: dict[ProviderType, ReasoningAdapter] = {
     "siliconflow": SiliconFlowAdapter("siliconflow"),
     "deepseek": DeepSeekAdapter("deepseek"),
     "openrouter": OpenRouterAdapter("openrouter"),
+    "trustedrouter": ReasoningAdapter("trustedrouter"),
     "mimo": MiMoAdapter("mimo"),
     "litellm": LiteLLMAdapter("litellm"),
     "default": OpenAIAdapter("default"),

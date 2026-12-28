@@ -10,6 +10,7 @@ ProviderType: TypeAlias = Literal[
     "siliconflow",
     "deepseek",
     "openrouter",
+    "trustedrouter",
     "mimo",
     "litellm",
     "default",
@@ -39,6 +40,8 @@ def get_provider_by_domain(domain: str) -> ProviderType:
         return "minimax"
     elif hostname == "openrouter.ai":
         return "openrouter"
+    elif hostname == "api.trustedrouter.com":
+        return "trustedrouter"
     elif hostname == "api.xiaomimimo.com":
         return "mimo"
     elif hostname.startswith("token-plan-") and hostname.endswith(".xiaomimimo.com"):
