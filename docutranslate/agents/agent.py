@@ -877,6 +877,8 @@ class Agent:
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self.key}",
         }
+        if get_provider_by_domain(self.domain) == "trustedrouter":
+            headers["X-Title"] = "DocuTranslate"
         data = {
             "model": self.model_id,
             "messages": [

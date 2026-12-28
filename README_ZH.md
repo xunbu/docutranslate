@@ -473,6 +473,7 @@ if __name__ == "__main__":
 | lm studio  |                                                                                       | http://127.0.0.1:1234/v1                                 |
 | 302.AI     | [点击获取](https://share.302.ai/BgRLAe)                                                   | https://api.302.ai/v1                                    |
 | openrouter | [点击获取](https://openrouter.ai/settings/keys)                                           | https://openrouter.ai/api/v1                             |
+| trustedrouter | [点击获取](https://trustedrouter.com/console/api-keys?utm_source=docutranslate)           | https://api.trustedrouter.com/v1                         |
 | openai     | [点击获取](https://platform.openai.com/api-keys)                                          | https://api.openai.com/v1/                               |
 | gemini     | [点击获取](https://aistudio.google.com/u/0/apikey)                                        | https://generativelanguage.googleapis.com/v1beta/openai/ |
 | deepseek   | [点击获取](https://platform.deepseek.com/api_keys)                                        | https://api.deepseek.com/v1                              |

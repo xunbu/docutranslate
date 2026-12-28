@@ -76,6 +76,17 @@ test('platform provider round-trips through the per-platform key', () => {
     });
 });
 
+test('TrustedRouter platform selects its own provider for translation and glossary', () => {
+    withLocalStorage(data => {
+        data.set('translator_platform_last_platform', 'https://api.trustedrouter.com/v1');
+        data.set('glossary_agent_platform_last_platform', 'https://api.trustedrouter.com/v1');
+        const settings = useSettings();
+        settings.loadConfig({});
+        assert.equal(settings.form.provider, 'trustedrouter');
+        assert.equal(settings.form.glossary_agent_provider, 'trustedrouter');
+    });
+});
+
 test('every confirmRemoveTranslatingTask key exists in all language files', () => {
     for (const lang of ['en', 'zh', 'vi']) {
         const path = join(here, '..', '..', 'public', 'i18n', `${lang}.json`);

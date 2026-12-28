@@ -27,12 +27,13 @@ export const KNOWN_PLATFORMS = [
     {val: "https://www.dmxapi.com/v1", label: "DMXAPI_GLOBAL", provider: ""},
     {val: "https://ai.juguang.chat/v1", label: "聚光AI(juguang CN)", provider: ""},
     {val: "https://openrouter.ai/api/v1", label: "OpenRouter", provider: "openrouter"},
+    {val: "https://api.trustedrouter.com/v1", label: "TrustedRouter", provider: "trustedrouter"},
     {val: "http://127.0.0.1:4000/v1", label: "LiteLLM", provider: "litellm"},
     {val: "http://127.0.0.1:1234/v1", label: "LM Studio", provider: ""},
     {val: "http://127.0.0.1:11434/v1", label: "Ollama", provider: "ollama"}
 ];
 
-export const PROVIDERS = ['default', 'google', 'minimax', 'ollama', 'aliyuncs', 'volces', 'siliconflow', 'bigmodel', 'deepseek', 'openrouter', 'mimo', 'litellm'];
+export const PROVIDERS = ['default', 'google', 'minimax', 'ollama', 'aliyuncs', 'volces', 'siliconflow', 'bigmodel', 'deepseek', 'openrouter', 'trustedrouter', 'mimo', 'litellm'];
 
 export const API_HREF_MAP = {
     "https://api.302.ai/v1": ["https://dash.302.ai/settings", ""],
@@ -48,5 +49,6 @@ export const API_HREF_MAP = {
     "https://www.dmxapi.cn/v1": ["https://www.dmxapi.cn/settings", ""],
     "https://www.dmxapi.com/v1": ["https://www.dmxapi.com/settings", ""],
     "https://ai.juguang.chat/v1": ["https://ai.juguang.chat/", ""],
-    "https://openrouter.ai/api/v1": ["https://openrouter.ai/settings/keys", ""]
+    "https://openrouter.ai/api/v1": ["https://openrouter.ai/settings/keys", ""],
+    "https://api.trustedrouter.com/v1": ["https://trustedrouter.com/console/api-keys?utm_source=docutranslate", ""]
 };

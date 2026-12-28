@@ -131,6 +131,12 @@ class OpenRouterUsageParser(OpenAIUsageParser):
     name = "openrouter"
 
 
+class TrustedRouterUsageParser(OpenAIUsageParser):
+    """TrustedRouter normalized usage, including cache and reasoning details."""
+
+    name = "trustedrouter"
+
+
 class LiteLLMUsageParser(OpenAIUsageParser):
     """LiteLLM normalized Chat Completions and Responses token usage."""
 
@@ -233,6 +239,7 @@ BIGMODEL_USAGE_PARSER = BigModelUsageParser()
 VOLCENGINE_USAGE_PARSER = VolcEngineUsageParser()
 SILICONFLOW_USAGE_PARSER = SiliconFlowUsageParser()
 OPENROUTER_USAGE_PARSER = OpenRouterUsageParser()
+TRUSTEDROUTER_USAGE_PARSER = TrustedRouterUsageParser()
 LITELLM_USAGE_PARSER = LiteLLMUsageParser()
 OLLAMA_USAGE_PARSER = OllamaUsageParser()
 
@@ -247,6 +254,7 @@ _PROVIDER_USAGE_PARSERS: dict[ProviderType, TokenUsageParser] = {
     "volces": VOLCENGINE_USAGE_PARSER,
     "siliconflow": SILICONFLOW_USAGE_PARSER,
     "openrouter": OPENROUTER_USAGE_PARSER,
+    "trustedrouter": TRUSTEDROUTER_USAGE_PARSER,
     "litellm": LITELLM_USAGE_PARSER,
     "ollama": OLLAMA_USAGE_PARSER,
     "default": DEFAULT_USAGE_PARSER,
