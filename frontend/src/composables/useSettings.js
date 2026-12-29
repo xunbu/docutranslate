@@ -66,6 +66,8 @@ export function useSettings() {
     });
 
     // Form Data
+    // Keep book metadata and the local cover out of saved/exported settings.
+    const epubOptions = reactive({ enabled: false, title: '', author: '', cover_image: null });
     const form = reactive({
         workflow_type: 'markdown_based',
         convert_engine: 'mineru',
@@ -505,6 +507,7 @@ export function useSettings() {
     return {
         // State
         form,
+        epubOptions,
         workflowParams,
         errors,
         defaultParams,

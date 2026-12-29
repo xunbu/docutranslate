@@ -3,6 +3,22 @@ import { test } from 'node:test';
 import { ref } from 'vue';
 import { useTasks } from './useTasks.js';
 
+test('EPUB is opt-in and only sent to the Markdown workflow', () => {
+    const epubOptions = { enabled: false, title: '', author: 'Author', cover_image: 'data:image/png;base64,TEST' };
+    const tasks = useTasks({
+        form: { workflow_type: 'markdown_based', convert_engine: 'identity' },
+        epubOptions, workflowParams: {}, default_workflows: {}, queue_concurrent: ref(1),
+    }, { glossaryData: ref({}) }, { t: key => key });
+    assert.equal(tasks.buildPayload().epub_exporter_options, undefined);
+    epubOptions.enabled = true;
+    assert.deepEqual(tasks.buildPayload().epub_exporter_options, {
+        title: null, author: 'Author', cover_image: epubOptions.cover_image,
+    });
+    assert.equal(tasks.buildPayload('epub').epub_exporter_options, undefined);
+    epubOptions.cover_image = null;
+    assert.equal(tasks.buildPayload().epub_exporter_options.cover_image, null);
+});
+
 for (const [engine, key, expected] of [
     ['mineru_deploy', 'local-service-key', 'local-service-key'],
     ['mineru_deploy', '', null],

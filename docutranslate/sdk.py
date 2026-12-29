@@ -51,6 +51,9 @@ class TranslationResult:
         md2docx_config = getattr(getattr(workflow, "config", None), "md2docx_exporter_config", None)
         if workflow_type == "markdown_based" and self._mapping and md2docx_config is None:
             self._mapping = {fmt: method for fmt, method in self._mapping.items() if fmt != "docx"}
+        md2epub_config = getattr(getattr(workflow, "config", None), "md2epub_exporter_config", None)
+        if workflow_type == "markdown_based" and self._mapping and md2epub_config is None:
+            self._mapping = {fmt: method for fmt, method in self._mapping.items() if fmt != "epub"}
         self._supported_formats = list(self._mapping) if self._mapping else []
 
     @property
@@ -263,6 +266,7 @@ class Client:
             glossary_agent_config: Optional[Union[GlossaryAgentConfigPayload, Dict[str, Any]]] = None,
             office_password: Optional[str] = None,
             html_exporter_options: Optional[Dict[str, Any]] = None,
+            epub_exporter_options: Optional[Dict[str, Any]] = None,
             **kwargs
     ) -> TranslationResult:
         """
@@ -358,6 +362,7 @@ class Client:
             # --- Docx/Xlsx 密码 ---
             office_password: Optional[str] = None,
             html_exporter_options: Optional[Dict[str, Any]] = None,
+            epub_exporter_options: Optional[Dict[str, Any]] = None,
 
             **kwargs
     ) -> TranslationResult:

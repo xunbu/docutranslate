@@ -236,6 +236,23 @@ print(f"Exported content length: {len(base64_content)}")
 - **Multiple Output Options**: Save to disk or export as Base64 string
 - **Async Support**: Use `translate_async()` for concurrent translation tasks
 
+#### Export Markdown as EPUB
+
+In the Markdown workflow, enable **Export EPUB** to add an EPUB to the download menu. Enter a title, author and local JPEG or PNG cover if needed. These settings apply to the current session. With no title, each book uses its first heading or filename.
+
+```python
+from docutranslate.sdk import Client
+
+result = Client().translate(
+    "book.md",
+    skip_translate=True,
+    epub_exporter_options={"title": "My Book", "author": "A. Writer", "language": "en"},
+)
+result.save(fmt="epub")
+```
+
+Pass an empty `epub_exporter_options` object for the defaults. Omit it to leave EPUB export disabled. The SDK also accepts `cover_image` as a JPEG or PNG data URL (up to 512 KiB decoded). Use `epub_exporter_options_json` for the flat HTTP form. The exporter embeds inline PNG, JPEG and GIF images, including images from Markdown ZIP uploads. It uses alt text for external images and does not fetch files or URLs.
+
 #### Client SDK Parameters
 
 | Parameter | Type | Default | Description |
@@ -335,7 +352,7 @@ For more control, use the Workflow API directly. Each workflow follows the same 
 
 | Workflow | Inputs | save_as_* | export_to_* | Key Config Options |
 |:---|:---|:---|:---|:---|
-| **MarkdownBasedWorkflow** | `.pdf`, `.docx`, `.md`, `.png`, `.jpg` | `html`, `markdown`, `markdown_zip`, `docx` | `html`, `markdown`, `markdown_zip`, `docx` | `convert_engine`, `md2docx_engine`, `translator_config` |
+| **MarkdownBasedWorkflow** | `.pdf`, `.docx`, `.md`, `.png`, `.jpg` | `html`, `markdown`, `markdown_zip`, `docx`, `epub` | `html`, `markdown`, `markdown_zip`, `docx`, `epub` | `convert_engine`, `md2docx_engine`, `translator_config` |
 | **TXTWorkflow** | `.txt` | `txt`, `html` | `txt`, `html` | `translator_config` |
 | **JsonWorkflow** | `.json` | `json`, `html` | `json`, `html` | `translator_config`, `json_paths` |
 | **DocxWorkflow** | `.docx` | `docx`, `html` | `docx`, `html` | `translator_config`, `insert_mode` |

@@ -6,7 +6,7 @@ PARSER_INPUT_SUFFIXES = frozenset({
 
 # One registry for discovery, SDK exports and automatic routing.
 WORKFLOW_FORMATS = {
-    "markdown_based": ("markdown", "markdown_zip", "html", "docx"),
+    "markdown_based": ("markdown", "markdown_zip", "html", "docx", "epub"),
     "txt": ("txt", "html"), "json": ("json", "html"),
     "xlsx": ("xlsx", "csv", "html"), "docx": ("docx", "html"),
     "srt": ("srt", "html"), "epub": ("epub", "html"),

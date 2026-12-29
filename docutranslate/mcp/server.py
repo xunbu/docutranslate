@@ -447,6 +447,7 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
                 json_paths: Optional[List[str]] = None,
                 office_password: Optional[str] = None,
                 html_exporter_options: Optional[Dict[str, Any]] = None,
+                epub_exporter_options: Optional[Dict[str, Any]] = None,
         ) -> str:
             """Submit a translation task (asynchronous, returns immediately).
             Use get_task_status to check progress. When complete, it will show

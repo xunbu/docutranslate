@@ -236,6 +236,23 @@ print(f"导出内容长度: {len(base64_content)}")
 - **多种输出选项**: 保存到磁盘或导出为 Base64 字符串
 - **异步支持**: 使用 `translate_async()` 进行并发翻译任务
 
+#### 将 Markdown 导出为 EPUB
+
+在 Markdown 工作流中开启**导出 EPUB 电子书**，下载菜单中就会出现 EPUB。可选填书名、作者和本地 JPEG 或 PNG 封面，设置仅用于本次会话。批量处理时书名留空，即可按每本书的首个标题或文件名分别生成书名。
+
+```python
+from docutranslate.sdk import Client
+
+result = Client().translate(
+    "book.md",
+    skip_translate=True,
+    epub_exporter_options={"title": "My Book", "author": "A. Writer", "language": "en"},
+)
+result.save(fmt="epub")
+```
+
+传入空对象 `epub_exporter_options={}` 可使用默认设置，省略该参数则不生成 EPUB。SDK 还支持用 `cover_image` 传入 JPEG 或 PNG 的 data URL，解码后不超过 512 KiB。扁平表单接口使用 `epub_exporter_options_json`。导出器会打包内嵌的 PNG、JPEG 和 GIF 图片，包括 Markdown ZIP 中的插图。外部图片保留替代文字，导出时不会读取其他路径或请求远程地址。
+
 #### Client SDK 参数说明
 
 | 参数 | 类型 | 默认值 | 说明 |
@@ -334,7 +351,7 @@ asyncio.run(translate_multiple())
 
 | 工作流 | 输入格式 | save_as_* | export_to_* | 主要配置选项 |
 |:---|:---|:---|:---|:---|
-| **MarkdownBasedWorkflow** | `.pdf`, `.docx`, `.md`, `.png`, `.jpg` | `html`, `markdown`, `markdown_zip`, `docx` | `html`, `markdown`, `markdown_zip`, `docx` | `convert_engine`, `md2docx_engine`, `translator_config` |
+| **MarkdownBasedWorkflow** | `.pdf`, `.docx`, `.md`, `.png`, `.jpg` | `html`, `markdown`, `markdown_zip`, `docx`, `epub` | `html`, `markdown`, `markdown_zip`, `docx`, `epub` | `convert_engine`, `md2docx_engine`, `translator_config` |
 | **TXTWorkflow** | `.txt` | `txt`, `html` | `txt`, `html` | `translator_config` |
 | **JsonWorkflow** | `.json` | `json`, `html` | `json`, `html` | `translator_config`, `json_paths` |
 | **DocxWorkflow** | `.docx` | `docx`, `html` | `docx`, `html` | `translator_config`, `insert_mode` |

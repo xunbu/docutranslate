@@ -126,6 +126,7 @@ provide('openQueueSettings', openQueueSettings);
 
 // ===== Provide to child components =====
 provide('form', form);
+provide('epubOptions', settings.epubOptions);
 provide('workflowParams', workflowParams);
 provide('errors', errors);
 provide('defaultParams', defaultParams);

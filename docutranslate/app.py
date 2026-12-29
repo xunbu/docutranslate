@@ -1023,6 +1023,7 @@ async def service_flat_translate(
         non_stream_timeout: Optional[float] = Form(None),
         office_password: Optional[str] = Form(None),
         html_exporter_options_json: Optional[str] = Form(None, description="HTML导出选项JSON，如{\"cdn\": false, \"include_hidden_slides\": true}"),
+        epub_exporter_options_json: Optional[str] = Form(None, description="Markdown 工作流的 EPUB 导出选项，传 {} 启用默认设置"),
         md2docx_engine: Optional[str] = Form(INHERIT, description="inherit继承配置；none禁用DOCX导出；python/pandoc/auto选择引擎"),
         retry: int = Form(default_params["retry"], description="失败重试次数"),
         thinking: str = Form("default", description="思考模式: default, enable, disable"),
@@ -1106,6 +1107,12 @@ async def service_flat_translate(
             parsed_html_options = json.loads(html_exporter_options_json)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="html_exporter_options_json 必须是有效JSON") from exc
+    parsed_epub_options = None
+    if epub_exporter_options_json:
+        try:
+            parsed_epub_options = json.loads(epub_exporter_options_json)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="epub_exporter_options_json 必须是有效JSON") from exc
     submitted_form = await request.form()
     payload_dict = {
         "workflow_type": workflow_type,
@@ -1128,6 +1135,7 @@ async def service_flat_translate(
         "non_stream_timeout": non_stream_timeout,
         "office_password": office_password,
         "html_exporter_options": parsed_html_options,
+        "epub_exporter_options": parsed_epub_options,
         "md2docx_engine": md2docx_engine,
         "retry": retry,
         "thinking": thinking,
@@ -1169,6 +1177,7 @@ async def service_flat_translate(
         payload_dict["extra_body"] = extra_body_json
 
     aliases = {"html_exporter_options": "html_exporter_options_json",
+               "epub_exporter_options": "epub_exporter_options_json",
                "glossary_dict": "glossary_dict_json",
                "glossary_agent_config": "glossary_agent_config_json", "extra_body": "extra_body_json"}
     payload_dict = {key: value for key, value in payload_dict.items()
