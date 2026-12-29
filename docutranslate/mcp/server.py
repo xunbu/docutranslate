@@ -30,7 +30,8 @@ from docutranslate.config import (
     MINERU_DEPLOY_BASE_URL, MINERU_DEPLOY_API_KEY, MINERU_DEPLOY_BACKEND, MINERU_DEPLOY_EFFORT,
     MINERU_DEPLOY_PARSE_METHOD, MINERU_DEPLOY_TABLE_ENABLE,
     MINERU_DEPLOY_FORMULA_ENABLE, MINERU_DEPLOY_IMAGE_ANALYSIS,
-    MINERU_DEPLOY_START_PAGE_ID, MINERU_DEPLOY_END_PAGE_ID, MINERU_DEPLOY_SERVER_URL,
+    MINERU_DEPLOY_START_PAGE_ID, MINERU_DEPLOY_END_PAGE_ID, MINERU_DEPLOY_LANG_LIST,
+    MINERU_DEPLOY_SERVER_URL,
 )
 
 # Shared server layer imports
@@ -178,7 +179,7 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
             "mineru_deploy_image_analysis": MINERU_DEPLOY_IMAGE_ANALYSIS,
             "mineru_deploy_start_page_id": MINERU_DEPLOY_START_PAGE_ID,
             "mineru_deploy_end_page_id": MINERU_DEPLOY_END_PAGE_ID,
-            "mineru_deploy_lang_list": None,  # List type, not supported via env
+            "mineru_deploy_lang_list": MINERU_DEPLOY_LANG_LIST,
             "mineru_deploy_server_url": MINERU_DEPLOY_SERVER_URL,
             # TextWorkflowParams defaults
 
