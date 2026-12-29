@@ -165,6 +165,32 @@ You can pre-configure the MCP server using environment variables, so you don't n
 | `DOCUTRANSLATE_CONVERT_ENGINE` | PDF conversion engine | No |
 | `DOCUTRANSLATE_MINERU_TOKEN` | MinerU API Token | No |
 
+#### Self-hosted MinerU
+
+Set `DOCUTRANSLATE_CONVERT_ENGINE=mineru_deploy` and add these settings to the MCP server's environment. For example, the following fields can go in the client's `env` object.
+
+```json
+{
+  "DOCUTRANSLATE_CONVERT_ENGINE": "mineru_deploy",
+  "DOCUTRANSLATE_MINERU_DEPLOY_BASE_URL": "http://127.0.0.1:8000",
+  "DOCUTRANSLATE_MINERU_DEPLOY_BACKEND": "hybrid-engine",
+  "DOCUTRANSLATE_MINERU_DEPLOY_LANG_LIST": "ch,en"
+}
+```
+
+Each suffix below uses the prefix `DOCUTRANSLATE_MINERU_DEPLOY_`.
+
+| Suffix | Meaning |
+|--------|---------|
+| `BASE_URL`, `API_KEY` | MinerU API root used by DocuTranslate for `/tasks` or the legacy `/file_parse`, and optional API key |
+| `SERVER_URL` | Model server URL passed to MinerU. Required for `vlm-http-client` and `hybrid-http-client`. Leave it unset for local engines. |
+| `BACKEND`, `EFFORT`, `PARSE_METHOD` | Backend, parsing effort and method (`auto`, `txt` or `ocr`) |
+| `FORMULA_ENABLE`, `TABLE_ENABLE`, `IMAGE_ANALYSIS` | Feature switches (`true` or `false`) |
+| `START_PAGE_ID`, `END_PAGE_ID` | Page range, starting at 0 |
+| `LANG_LIST` | Recognition languages as a comma-separated string or a JSON array of strings, e.g. `["ch","en"]`. If unset, the converter uses `["ch"]`. |
+
+Restart the MCP server after changing its environment. `configure_client` overrides these defaults and `submit_task` can override them for one task.
+
 ### MCP Tools Reference
 
 | Tool | Description |
@@ -522,6 +548,32 @@ docutranslate -i --with-mcp
 | `DOCUTRANSLATE_CONCURRENT` | 并发请求数（默认：10） | 否 |
 | `DOCUTRANSLATE_CONVERT_ENGINE` | PDF 转换引擎 | 否 |
 | `DOCUTRANSLATE_MINERU_TOKEN` | MinerU API Token | 否 |
+
+#### 私有部署的 MinerU
+
+将 `DOCUTRANSLATE_CONVERT_ENGINE` 设为 `mineru_deploy`。下面是 MCP 客户端配置中 `env` 对象的示例。
+
+```json
+{
+  "DOCUTRANSLATE_CONVERT_ENGINE": "mineru_deploy",
+  "DOCUTRANSLATE_MINERU_DEPLOY_BASE_URL": "http://127.0.0.1:8000",
+  "DOCUTRANSLATE_MINERU_DEPLOY_BACKEND": "hybrid-engine",
+  "DOCUTRANSLATE_MINERU_DEPLOY_LANG_LIST": "ch,en"
+}
+```
+
+下表各项均需加上前缀 `DOCUTRANSLATE_MINERU_DEPLOY_`。
+
+| 后缀 | 用途 |
+|------|------|
+| `BASE_URL`、`API_KEY` | DocuTranslate 调用 MinerU 的 API 根地址和可选密钥。程序会拼接 `/tasks` 或兼容接口 `/file_parse`。 |
+| `SERVER_URL` | 传给 MinerU 的模型服务地址。`vlm-http-client` 和 `hybrid-http-client` 后端需要填写，本地引擎可留空。 |
+| `BACKEND`、`EFFORT`、`PARSE_METHOD` | 后端、解析强度和解析方式（`auto`、`txt` 或 `ocr`） |
+| `FORMULA_ENABLE`、`TABLE_ENABLE`、`IMAGE_ANALYSIS` | 公式、表格和图片分析开关（`true` 或 `false`） |
+| `START_PAGE_ID`、`END_PAGE_ID` | 起止页码，从 0 开始 |
+| `LANG_LIST` | 识别语言，支持逗号分隔或 JSON 字符串数组，如 `["ch","en"]`。未设置时转换器默认使用 `["ch"]`。 |
+
+修改环境变量后重启 MCP 服务。`configure_client` 可覆盖这些默认值，`submit_task` 可单独覆盖当前任务的设置。
 
 ### MCP 工具参考
 

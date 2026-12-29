@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2025 QinHan
 # SPDX-License-Identifier: MPL-2.0
 """DocuTranslate 配置模块 - 从环境变量读取默认值"""
+import json
 import os
 from typing import Optional
 from pathlib import Path
@@ -98,6 +99,25 @@ def _get_env_optional_float(key: str) -> Optional[float]:
 def _get_env_optional_str(key: str) -> Optional[str]:
     val = os.environ.get(key)
     return val if val else None
+
+
+def _get_env_str_list(key: str) -> Optional[list[str]]:
+    """Read a JSON string array or a comma-separated list."""
+    value = os.environ.get(key, "").strip()
+    if not value:
+        return None
+    if value.startswith(("[", "{", '"')):
+        try:
+            items = json.loads(value)
+        except json.JSONDecodeError:
+            return None
+    else:
+        items = value.split(",")
+    if not isinstance(items, list) or not items:
+        return None
+    if not all(isinstance(item, str) and item.strip() for item in items):
+        return None
+    return [item.strip() for item in items]
 
 
 def _is_env_set(key: str) -> bool:
@@ -206,6 +226,7 @@ MINERU_DEPLOY_FORMULA_ENABLE = _get_env_bool("DOCUTRANSLATE_MINERU_DEPLOY_FORMUL
 MINERU_DEPLOY_IMAGE_ANALYSIS = _get_env_bool("DOCUTRANSLATE_MINERU_DEPLOY_IMAGE_ANALYSIS", True)
 MINERU_DEPLOY_START_PAGE_ID = _get_env_int("DOCUTRANSLATE_MINERU_DEPLOY_START_PAGE_ID", 0)
 MINERU_DEPLOY_END_PAGE_ID = _get_env_int("DOCUTRANSLATE_MINERU_DEPLOY_END_PAGE_ID", 99999)
+MINERU_DEPLOY_LANG_LIST = _get_env_str_list("DOCUTRANSLATE_MINERU_DEPLOY_LANG_LIST")
 MINERU_DEPLOY_SERVER_URL = _get_env_str("DOCUTRANSLATE_MINERU_DEPLOY_SERVER_URL", "")
 MINERU_DEPLOY_CONNECT_TIMEOUT = _get_env_float("DOCUTRANSLATE_MINERU_DEPLOY_CONNECT_TIMEOUT", 5.0)
 MINERU_DEPLOY_READ_TIMEOUT = _get_env_float("DOCUTRANSLATE_MINERU_DEPLOY_READ_TIMEOUT", 1800.0)

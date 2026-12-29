@@ -178,6 +178,43 @@ class FakeService:
         self.payloads.append(payload)
 
 
+@pytest.mark.parametrize("value,expected", [
+    (None, None), ("", None), ("  ", None),
+    ("en", ["en"]), (" ch, en ", ["ch", "en"]),
+    ('["ch", " en "]', ["ch", "en"]),
+    ("[]", None), ('["en", 1]', None), ('[""]', None), ('["ch"', None),
+])
+def test_mcp_mineru_language_env(monkeypatch, value, expected):
+    from docutranslate.config import _get_env_str_list
+
+    key = "DOCUTRANSLATE_MINERU_DEPLOY_LANG_LIST"
+    if value is None:
+        monkeypatch.delenv(key, raising=False)
+    else:
+        monkeypatch.setenv(key, value)
+    assert _get_env_str_list(key) == expected
+
+
+@pytest.mark.asyncio
+async def test_mcp_mineru_language_precedence(fake_mcp_server_module, tmp_path, monkeypatch):
+    module = fake_mcp_server_module
+    monkeypatch.setattr(module, "MINERU_DEPLOY_LANG_LIST", ["ch", "en"])
+    service = FakeService()
+    server = module.create_mcp_server(translation_service=service)
+    source = tmp_path / "sample.pdf"
+    source.write_bytes(b"%PDF-1.7\n")
+    submit = server.tools["submit_task"]
+    options = {"skip_translate": True, "convert_engine": "mineru_deploy"}
+
+    await submit(str(source), **options)
+    await server.tools["configure_client"](mineru_deploy_lang_list=["japan"])
+    await submit(str(source), **options, mineru_deploy_lang_list=["korean"])
+    await submit(str(source), **options)
+    assert [payload.mineru_deploy_lang_list for payload in service.payloads] == [
+        ["ch", "en"], ["korean"], ["japan"]
+    ]
+
+
 @pytest.mark.asyncio
 async def test_mcp_glossary_setting_inherits_config_and_can_be_overridden(
     fake_mcp_server_module, tmp_path, monkeypatch
