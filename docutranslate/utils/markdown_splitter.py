@@ -241,10 +241,10 @@ def join_markdown_with_layout(chunks: List[str], separators: List[str]) -> str:
         if sep == MERGE_CODE_TOKEN:
             # === 执行代码块无缝合并 ===
             # 上一块：剥离末尾的 ```
-            result = re.sub(r'```\s*$', '', result.rstrip())
+            result = re.sub(r'(?:```|~~~)\s*$', '', result.rstrip())
 
             # 下一块：剥离开头的 ```lang
-            next_chunk = re.sub(r'^\s*```.*\n', '', next_chunk, count=1)
+            next_chunk = re.sub(r'^\s*(?:```|~~~).*\n', '', next_chunk, count=1)
 
             result += next_chunk
         else:

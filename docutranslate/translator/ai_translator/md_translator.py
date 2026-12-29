@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 import asyncio
 from dataclasses import dataclass
-from typing import Self, List
+from typing import Self, List, Literal
 
 import charset_normalizer
 
@@ -11,6 +11,7 @@ from docutranslate.agents.markdown_agent import MDTranslateAgentConfig
 from docutranslate.context.md_mask_context import MDMaskUrisContext
 from docutranslate.ir.markdown_document import MarkdownDocument
 from docutranslate.translator.ai_translator.base import AiTranslatorConfig, AiTranslator
+from docutranslate.utils.markdown_bilingual import join_bilingual_markdown
 # 引入新的布局分割和拼接函数
 from docutranslate.utils.markdown_splitter import (
     split_markdown_with_layout,
@@ -21,13 +22,14 @@ from docutranslate.utils.markdown_splitter import (
 
 @dataclass
 class MDTranslatorConfig(AiTranslatorConfig):
-    ...
+    insert_mode: Literal["replace", "append", "prepend"] = "replace"
 
 
 class MDTranslator(AiTranslator):
     def __init__(self, config: MDTranslatorConfig):
         super().__init__(config=config)
         self.chunk_size = config.chunk_size
+        self.insert_mode = config.insert_mode
         self.translate_agent = None
         self.total_chunks = 0
         glossary_dict = self.glossary.glossary_dict if self.glossary else None
@@ -87,6 +89,14 @@ class MDTranslator(AiTranslator):
             self.logger.error(f"无法使用检测到的编码 {detected_encoding} 解码文件: {e}")
             return ""
 
+    def _render(self, chunks: list[str], translated: list[str], separators: list[str]) -> bytes:
+        if self.insert_mode == "replace":
+            content = join_markdown_with_layout(translated, separators)
+            content = content.replace(r'\（', r'\(').replace(r'\）', r'\)')
+        else:
+            content = join_bilingual_markdown(chunks, translated, separators, self.insert_mode)
+        return content.encode()
+
     def translate(self, document: MarkdownDocument) -> Self:
         self.logger.info("正在翻译markdown")
         with MDMaskUrisContext(document):
@@ -127,13 +137,7 @@ class MDTranslator(AiTranslator):
                 for idx, translated_text in zip(translate_indices, translated_sub_results):
                     final_result[idx] = translated_text
 
-            # 使用记录的 separators 进行还原，完美保留布局
-            content = join_markdown_with_layout(final_result, separators)
-
-            content = content.replace(r'\（', r'\(')
-            content = content.replace(r'\）', r'\)')
-
-            document.content = content.encode()
+            document.content = self._render(chunks, final_result, separators)
         self.logger.info("翻译完成")
         return self
 
@@ -177,12 +181,6 @@ class MDTranslator(AiTranslator):
                 for idx, translated_text in zip(translate_indices, translated_sub_results):
                     final_result[idx] = translated_text
 
-            def run():
-                content = join_markdown_with_layout(final_result, separators)
-                content = content.replace(r'\（', r'\(')
-                content = content.replace(r'\）', r'\)')
-                document.content = content.encode()
-
-            await asyncio.to_thread(run)
+            document.content = await asyncio.to_thread(self._render, chunks, final_result, separators)
         self.logger.info("翻译完成")
         return self

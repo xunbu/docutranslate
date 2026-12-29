@@ -380,6 +380,9 @@ class MarkdownWorkflowParams(BaseWorkflowParams):
     workflow_type: Literal["markdown_based"] = Field(
         ..., description="指定使用基于Markdown的翻译工作流。"
     )
+    insert_mode: Literal["replace", "append", "prepend"] = Field(
+        INSERT_MODE, description="替换原文，或按段将译文追加到原文后 (append) 或前 (prepend)，以空行分隔。"
+    )
     convert_engine: Literal[
         "identity", "mineru", "mineru_deploy"
     ] = Field(

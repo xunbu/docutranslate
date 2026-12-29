@@ -26,6 +26,7 @@
   "insertModeAppend": "附加到原文后 (Append)",
   "insertModePrepend": "附加到原文前 (Prepend)",
   "insertModeHelpTxt": "选择如何将翻译后的文本插入。",
+  "insertModeHelpMarkdown": "选择追加或前置可逐段保留原文和译文，两者之间空一行。",
   "separatorLabel": "分隔符",
   "separatorPlaceholderSimple": "例如: \\n---\\n",
   "separatorHelp": "当插入模式为附加或前置时，用于分隔原文和译文的字符。<code>\\n</code> 代表换行。",
