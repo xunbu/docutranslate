@@ -25,6 +25,9 @@ from docutranslate.translator.ai_translator.base import AiTranslatorConfig, AiTr
 # ---------------- 辅助函数 ----------------
 
 SIGNIFICANT_STYLES = frozenset([
+    qn('w:b'),  # 加粗
+    qn('w:bCs'),  # 复杂文字加粗
+    qn('w:rStyle'),  # 字符样式（如 Strong）
     qn('w:u'),  # 下划线
     qn('w:strike'),  # 删除线
     qn('w:dstrike'),  # 双删除线
@@ -165,10 +168,12 @@ class DocxTranslator(AiTranslator):
         styles = set()
         for child in rPr:
             if child.tag in SIGNIFICANT_STYLES:
-                # 对于 vertAlign，必须同时考虑其值（上标/下标/基线），避免误合并
-                if child.tag == qn('w:vertAlign'):
-                    val = child.get(qn('w:val'))
-                    styles.add( (child.tag, val) )
+                # 加粗、显式取消加粗和继承样式要分开。CT_OnOff.val 会将
+                # <w:b/> 和 <w:b w:val="true"/> 等写法统一成布尔值。
+                if child.tag in (qn('w:b'), qn('w:bCs')):
+                    styles.add((child.tag, child.val))
+                elif child.tag in (qn('w:vertAlign'), qn('w:rStyle')):
+                    styles.add((child.tag, child.get(qn('w:val'))))
                 else:
                     styles.add(child.tag)
         return frozenset(styles)
