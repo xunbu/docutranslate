@@ -267,6 +267,8 @@ class XlsxTranslator(AiTranslator):
 
     def _apply_insert_mode(self, original: str, translated: str) -> str:
         translated = self._sanitize_xml_text(translated)
+        if translated == original:
+            return original
         if self.insert_mode == "append":
             return f"{original}{self.separator}{translated}"
         elif self.insert_mode == "prepend":
