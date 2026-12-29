@@ -7,6 +7,17 @@ from typing import List, Tuple
 # 包含生僻字符防止冲突
 MERGE_CODE_TOKEN = "\u0000<!--MD_SPLIT_MERGE-->\u0000"
 
+# 分隔行必须包含竖线，避免把 Setext 标题当作表格。
+_PIPE_ROW = r'[^\r\n|]*\|[^\r\n]*'
+_PIPE_TABLE = (
+    rf'(?m:^{_PIPE_ROW}\r?\n'
+    r'(?=[ \t:-]*\|)[ \t]*(?:\|[ \t]*)?:?-+:?[ \t]*'
+    r'(?:\|[ \t]*:?-+:?[ \t]*)*(?:\|[ \t]*)?(?=\r?$)'
+    rf'(?:\r?\n{_PIPE_ROW})*)'
+)
+_HTML_TABLE = r'(?is:<table(?=[\s>]).*?</table\s*>)'
+_TABLE = rf'(?:{_HTML_TABLE}|{_PIPE_TABLE})'
+
 
 def is_placeholder(text: str) -> bool:
     """判断文本块是否是图片占位符"""
@@ -16,7 +27,10 @@ def is_placeholder(text: str) -> bool:
 class MarkdownBlockSplitter:
     def __init__(self, max_block_size: int = 5000):
         self.max_block_size = max_block_size
-        self.special_token_pattern = r'(```[\s\S]*?```|~~~[\s\S]*?~~~|\$\$[\s\S]*?\$\$|<ph-[a-zA-Z0-9]+>)'
+        self.special_token_pattern = (
+            r'(```[\s\S]*?```|~~~[\s\S]*?~~~|\$\$[\s\S]*?\$\$|<ph-[a-zA-Z0-9]+>'
+            rf'|{_TABLE})'
+        )
 
     @staticmethod
     def _get_bytes(text: str) -> int:
@@ -113,10 +127,10 @@ class MarkdownBlockSplitter:
         for part in parts:
             if not part: continue
 
-            # === A. 特殊块 (代码/图片/公式) ===
+            # === A. 特殊块 (代码/图片/公式/表格) ===
             if re.match(self.special_token_pattern, part):
-                # 1. 正常大小：直接添加
-                if self._get_bytes(part) < self.max_block_size:
+                # 1. 表格可能超过目标块大小，仍整体发送，避免拆开表头、数据行或 HTML 标签。
+                if self._get_bytes(part) < self.max_block_size or re.fullmatch(_TABLE, part):
                     separators.append(pending_separator)
                     pending_separator = ""
                     blocks.append(part)
