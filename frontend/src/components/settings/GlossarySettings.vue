@@ -46,6 +46,30 @@
                     {{ t('downloadGlossaryTemplateBtn') }}
                 </a>
             </div>
+            <details class="mt-3 text-sm" @toggle="refresh">
+                <summary class="cursor-pointer font-medium">{{ t('savedGlossaries') }}</summary>
+                <p class="mt-2 text-gray-500 dark:text-gray-400">{{ t('savedGlossariesHint') }}</p>
+                <div class="flex gap-2 mt-2">
+                    <input v-model="name" type="text" :placeholder="t('glossaryName')"
+                           :aria-label="t('glossaryName')"
+                           class="min-w-0 flex-1 border rounded px-2 py-1.5 dark:bg-gray-700 dark:border-gray-600">
+                    <button type="button" class="border rounded px-3 text-primary disabled:opacity-50"
+                            :disabled="!name.trim() || !glossaryCount" @click="save">{{ t('saveBtn') }}</button>
+                </div>
+                <div v-if="names.length" class="flex flex-wrap gap-2 mt-2">
+                    <select v-model="selected" :aria-label="t('selectGlossary')"
+                            class="min-w-0 flex-1 basis-36 border rounded px-2 py-1.5 dark:bg-gray-700 dark:border-gray-600">
+                        <option disabled value="">{{ t('selectGlossary') }}</option>
+                        <option v-for="label in names" :key="label" :value="label">{{ label }}</option>
+                    </select>
+                    <button type="button" class="border rounded px-3 text-primary disabled:opacity-50"
+                            :disabled="!selected" @click="loadGlossary">{{ t('glossaryLoad') }}</button>
+                    <button type="button" class="border rounded px-3 text-danger disabled:opacity-50"
+                            :disabled="!selected" @click="remove">{{ t('glossaryDelete') }}</button>
+                </div>
+                <p v-if="error" class="mt-2 text-danger" role="alert">{{ t(error) }}</p>
+                <p v-else-if="message" class="mt-2 text-success" role="status">{{ t(message) }}</p>
+            </details>
         </div>
 
         <div class="border-t border-gray-200 dark:border-gray-700 pt-3 mb-3">
@@ -276,7 +300,8 @@
 </template>
 
 <script setup>
-import { inject, ref, computed } from 'vue';
+import { inject, ref, onMounted, onUnmounted } from 'vue';
+import { useSavedGlossaries } from '../../composables/useSavedGlossaries.js';
 import Collapse from '../ui/Collapse.vue';
 import Toggle from '../ui/Toggle.vue';
 import PlatformSelector from '../common/PlatformSelector.vue';
@@ -309,4 +334,12 @@ const handleClearGlossary = () => {
 
 const glossaryInput = ref(null);
 const isOpen = ref(false);
+
+const { names, name, selected, message, error, refresh, onStorage, save, load, remove } =
+    useSavedGlossaries(glossaryData, props.t);
+const loadGlossary = () => {
+    if (load() && glossaryInput.value) glossaryInput.value.value = '';
+};
+onMounted(() => window.addEventListener('storage', onStorage));
+onUnmounted(() => window.removeEventListener('storage', onStorage));
 </script>
