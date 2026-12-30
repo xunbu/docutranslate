@@ -2553,6 +2553,9 @@ input[type="range"]::-webkit-slider-thumb {
 .focus\:ring-offset-2:focus {
   --tw-ring-offset-width: 2px;
 }
+.disabled\:opacity-50:disabled {
+  opacity: 0.5;
+}
 @media (min-width: 640px) {
 
   .sm\:grid-cols-3 {

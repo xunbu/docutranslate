@@ -123,6 +123,7 @@ For ease of use, DocuTranslate provides a fully functional Web Interface and RES
 
 - **Interactive Interface**: After starting the service, please visit `http://127.0.0.1:8010` (or your specified port) in your browser.
 - **API Documentation**: Full API documentation (Swagger UI) is located at `http://127.0.0.1:8010/docs`.
+- **Batch HTML translation** — Choose **Import Folder** in the task list. For a mixed folder, clear **Select all**, select `.html` and `.htm`, then choose **Import**. Review the list before using **Run All**, which starts all pending tasks.
 - MCP: SSE service endpoint is at `http://127.0.0.1:8010/mcp/sse` (started with --with-mcp) or `http://127.0.0.1:8000/mcp/sse` (started with --mcp)
 
 ## MCP Configuration

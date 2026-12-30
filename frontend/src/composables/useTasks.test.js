@@ -33,6 +33,49 @@ for (const [value, expected] of [[0, 0], ['0', 0], ['5', 5], ['', 99999], [undef
     });
 }
 
+function folderTasks() {
+    return useTasks({
+        form: {}, default_workflows: { html: 'html', htm: 'html', md: 'txt' },
+        workflowParams: {}, queue_concurrent: ref(1), saveSetting() {},
+    }, { glossaryData: ref({}) }, { t: key => key });
+}
+
+test('filter a mixed folder before creating tasks, including nested HTML files', () => {
+    const tasks = folderTasks();
+    const { folderTypes, selectedTypes, selectAllTypes, importSelected } = tasks.folderImport;
+    const target = { value: 'site', files: [
+        { name: 'index.HTML' }, { name: 'index.html', webkitRelativePath: 'site/en/index.html' },
+        { name: 'v1.about.HTM' }, { name: 'icon.png' }, { name: 'theme.css' }, { name: 'LICENSE' },
+    ] };
+    tasks.handleFolderSelect({ target });
+    assert.equal(target.value, '');
+    assert.equal(tasks.tasks.value.length, 0);
+    assert.equal(new Map(folderTypes.value).get('html'), 2);
+    assert.equal(selectedTypes.value.length, 5);
+    selectAllTypes(false);
+    assert.deepEqual(selectedTypes.value, []);
+    selectedTypes.value = ['html', 'htm'];
+    importSelected();
+    assert.deepEqual(tasks.tasks.value.map(t => t.fileName), ['v1.about.HTM', 'index.html', 'index.HTML']);
+    assert.ok(tasks.tasks.value.every(t => t.detectedWorkflow === 'html'));
+    assert.equal(tasks.tasks.value[1].file.webkitRelativePath, 'site/en/index.html');
+    assert.equal(folderTypes.value.length, 0);
+});
+
+test('cancelling clears the filter and a single type still imports directly', () => {
+    const tasks = folderTasks();
+    const pick = names => tasks.handleFolderSelect({ target: { files: names.map(name => ({ name })) } });
+    pick(['a.html', 'b.js']);
+    tasks.folderImport.cancelFolder();
+    assert.equal(tasks.tasks.value.length, 0);
+    pick([]);
+    pick(['first.md', 'second.MD']);
+    assert.deepEqual(tasks.tasks.value.map(t => t.detectedWorkflow), ['txt', 'txt']);
+    pick(['a.html', 'b.js']);
+    tasks.folderImport.importSelected();
+    assert.equal(tasks.tasks.value.length, 4);
+});
+
 test('batch queue starts the next task after the previous task finishes', async () => {
     const originalFetch = globalThis.fetch;
     const originalSetInterval = globalThis.setInterval;

@@ -166,6 +166,7 @@ provide('handleTaskFileDrop', handleTaskFileDrop);
 provide('triggerFileInput', triggerFileInput);
 provide('selectTaskWorkflow', selectTaskWorkflow);
 provide('handleFolderSelect', handleFolderSelect);
+provide('folderImport', tasksComposable.folderImport);
 provide('runAllPendingTasks', runAllPendingTasks);
 provide('toggleTaskState', toggleTaskState);
 provide('copyLog', copyLog);
