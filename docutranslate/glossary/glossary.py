@@ -16,9 +16,15 @@ class Glossary:
 
 
     def update(self, update_dict: dict[str,str]):
+        # Match the case-insensitive lookup in build_incremental_prompt, while
+        # keeping the spelling and destination supplied by the user.
+        known = {src.strip().casefold() for src in self.glossary_dict}
         for src, dst in update_dict.items():
-            if src.strip().lower() not in self.glossary_dict:
-                self.glossary_dict[src.strip().lower()] = dst
+            term = src.strip()
+            key = term.casefold()
+            if term and key not in known:
+                self.glossary_dict[term.lower()] = dst
+                known.add(key)
 
     def build_incremental_prompt(self, text: str) -> str:
         """Build a deterministic glossary containing only terms used by this input."""
@@ -37,8 +43,15 @@ class Glossary:
         glossary_lines = "\n".join(
             f"{src}=>{dst}" for src, dst in matched_entries
         )
+        keep_original = ""
+        if any(src == dst for src, dst in matched_entries):
+            keep_original = (
+                "When both sides of an entry are identical, copy that name or term "
+                "verbatim. Do not translate or transliterate it.\n"
+            )
         return (
             "<incremental_glossary>\n"
+            f"{keep_original}"
             "Use the following glossary entries only when the corresponding source "
             "term appears in this input:\n"
             f"{glossary_lines}\n"
