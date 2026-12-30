@@ -78,6 +78,58 @@ def test_oversized_code_block_has_no_spurious_blank_line():
     assert join_markdown_with_layout(chunks, separators) == text
 
 
+@pytest.mark.parametrize("table", [
+    "| City | Count |\n| :--- | ---: |\n| 北京 | 12 |\n| A \\| B | 3 |",
+    "City | Count\r\n:--- | ---:\r\n北京 | 12\r\nShanghai | 8",
+    "| Column |\n| --- |\n| <ph-ABC> |",
+    '<TABLE class="grid">\n<tr><td>北京</td><td><ph-1></td></tr>\n</TABLE>',
+    "<table><tr><td>" + "word " * 60 + "</td></tr></table>",
+])
+def test_table_is_atomic_even_over_budget(table):
+    text = "intro\r\n\r\n" + table + "\r\n\r\nend\n"
+    chunks, separators = split_markdown_with_layout(text, max_block_size=16)
+
+    assert chunks == ["intro", table, "end"]
+    assert join_markdown_with_layout(chunks, separators) == text
+
+
+def test_table_moves_to_next_chunk_when_it_does_not_fit():
+    table = "| A | B |\n|---|---|\n| 1 | 2 |"
+    text = "intro paragraph\n" + table + "\ntail"
+    chunks, separators = split_markdown_with_layout(text, max_block_size=len(table))
+
+    assert chunks == ["intro paragraph", table, "tail"]
+    assert join_markdown_with_layout(chunks, separators) == text
+
+
+def test_non_tables_are_still_split():
+    for text in [
+        "one | two\nthree | four\nfive | six",
+        "a | b\n----\nordinary text",
+        "<table>unfinished\n" + "word " * 20,
+    ]:
+        chunks, separators = split_markdown_with_layout(text, max_block_size=12)
+        assert all(len(chunk.encode()) <= 12 for chunk in chunks)
+        assert join_markdown_with_layout(chunks, separators) == text
+
+
+def test_adjacent_html_tables_do_not_swallow_surrounding_blocks():
+    table = "<table><tr><td>$$x + y$$</td></tr></table>"
+    text = table + "\n\n<ph-X>\n\n" + table
+    chunks, separators = split_markdown_with_layout(text, max_block_size=12)
+
+    assert chunks == [table, "<ph-X>", table]
+    assert join_markdown_with_layout(chunks, separators) == text
+
+
+def test_table_example_in_fenced_code_uses_code_splitting():
+    text = "```md\n| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n```"
+    chunks, separators = split_markdown_with_layout(text, max_block_size=24)
+
+    assert MERGE_CODE_TOKEN in separators
+    assert join_markdown_with_layout(chunks, separators) == text
+
+
 def test_seeded_fuzz_round_trip():
     rng = random.Random(20261005)
     alphabet = ["a", "b", " ", "\n", "\t", "#", "`", "$", "*", "-", "中", "\r", "|", "(", ")"]
@@ -86,3 +138,23 @@ def test_seeded_fuzz_round_trip():
         limit = rng.choice([5, 16, 64, 256])
         chunks, separators = split_markdown_with_layout(text, max_block_size=limit)
         assert join_markdown_with_layout(chunks, separators) == text, (text, limit)
+
+@pytest.mark.parametrize("table", [
+    "<table><tr><td><TABLE><tr><td>inside</td></tr></TABLE></td><td>tail</td></tr></table>",
+    '<table title="</table>"><tr><td>quoted</td></tr></table>',
+    "<table><tr><td><!-- </table> -->after comment</td></tr></table>",
+    "<table><tr><td><script>const marker = '</table>';</script>text</td></tr></table>",
+])
+def test_html_table_ends_only_at_the_outer_closing_tag(table):
+    after = "<table><tr><td>second</td></tr></table>"
+    source = "before\r\n\r\n" + table + "\r\n\r\n" + after + "\n\nafter"
+    chunks, separators = split_markdown_with_layout(source, max_block_size=16)
+    assert chunks == ["before", table, after, "after"]
+    assert join_markdown_with_layout(chunks, separators) == source
+
+
+def test_unclosed_outer_table_does_not_swallow_the_rest_of_the_document():
+    source = "<table><tr><td><table>inner</table>\n\n" + "more text " * 30
+    chunks, separators = split_markdown_with_layout(source, max_block_size=16)
+    assert len(chunks) > 10
+    assert join_markdown_with_layout(chunks, separators) == source
