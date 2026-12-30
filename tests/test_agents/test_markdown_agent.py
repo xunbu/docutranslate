@@ -93,3 +93,33 @@ def test_continuation_with_only_a_prompt_is_not_a_partial_translation(monkeypatc
     )
     assert result == "Mars"
     assert stats["unresolved_errors"] == 1
+
+@pytest.mark.parametrize("use_async", [False, True])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_complete_rules_at_end_of_response_are_not_a_translation(monkeypatch, use_async, newline):
+    echo = newline.join(["# **Important rules or background** ", "Keep A.", "END"])
+    result, _, stats = translate(monkeypatch, "Mars", [(echo, "stop")], custom="Keep A.", use_async=use_async)
+    assert result == "Mars"
+    assert stats["unresolved_errors"] == 1
+
+
+@pytest.mark.parametrize("prefix", [
+    "# **Important rules or background** \r\nKeep A.\r\nKeep B.\r\nEND\r\n",
+    "```text\r\nKeep A.\r\nKeep B.\r\n```\r\n",
+])
+def test_crlf_echo_of_lf_instructions_keeps_translated_whitespace(monkeypatch, prefix):
+    body = "  火星 \r\n正文\n"
+    result, _, stats = translate(monkeypatch, "Mars", [(prefix + body, "stop")], custom="Keep A.\nKeep B.")
+    assert result == body and not stats["unresolved_errors"]
+
+
+def test_rule_prefix_needs_a_complete_last_line(monkeypatch):
+    output = "# **Important rules or background** \nKeep A.\nENDLESS\n火星"
+    result, _, _ = translate(monkeypatch, "Mars", [(output, "stop")], custom="Keep A.")
+    assert result == output
+
+
+def test_fenced_rule_present_in_crlf_source_is_retained(monkeypatch):
+    output = "```\nKeep A.\nKeep B.\n```\n火星"
+    result, _, _ = translate(monkeypatch, "Keep A.\r\nKeep B.\r\nMars", [(output, "stop")], custom="Keep A.\nKeep B.")
+    assert result == output

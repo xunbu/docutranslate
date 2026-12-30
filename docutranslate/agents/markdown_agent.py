@@ -15,6 +15,10 @@ _LEADING_FENCE = re.compile(
 )
 
 
+def _lf(text: str) -> str:
+    return text.replace("\r\n", "\n")
+
+
 def get_original_markdown(prompt: str):
     match = re.search(r'<input>\n(.*)\n</input>', prompt, re.DOTALL)
     if match:
@@ -81,24 +85,28 @@ class MDTranslateAgent(Agent):
         reply = result.lstrip("\r\n")
         fence = _LEADING_FENCE.match(reply)
         if fence:
-            echo = (fence[1] or "").strip()
+            echo = _lf(fence[1] or "").strip()
             if echo and echo not in {
-                (self.custom_prompt or "").strip(), self._custom_rules.strip(), self.system_prompt.strip()
+                _lf(self.custom_prompt or "").strip(), _lf(self._custom_rules).strip(), _lf(self.system_prompt).strip()
             }:
                 return result
             remainder = reply[fence.end():]
         else:
             # Outside fences require the full instruction block, including its
             # heading. A short custom instruction can also be legitimate prose.
-            prefix = next((p for p in (self.system_prompt, self._custom_rules)
-                           if p and reply.startswith(p)), None)
-            if prefix is None:
+            normalized = _lf(reply)
+            for block in (self.system_prompt, self._custom_rules):
+                prefix = _lf(block).rstrip("\n")
+                if prefix and (normalized == prefix or normalized.startswith(prefix + "\n")):
+                    echo = prefix.strip()
+                    # Compare line endings loosely but preserve the translated body byte for byte.
+                    remainder = "" if normalized == prefix else reply.split("\n", prefix.count("\n") + 1)[-1]
+                    break
+            else:
                 return result
-            echo = prefix.strip()
-            remainder = reply[len(prefix):]
 
         source = get_original_markdown(prompt)
-        if (fence and ("```" in source or "~~~" in source)) or (echo and echo in source):
+        if (fence and ("```" in source or "~~~" in source)) or (echo and echo in _lf(source)):
             return result
         if not remainder.strip():
             # Continuations can keep the raw text on AgentResultError. Here
