@@ -5,6 +5,7 @@
 import logging
 
 from docutranslate.agents.glossary_agent import GlossaryAgentConfig
+from docutranslate.config import HTML_CDN
 from docutranslate.core.schemas import TranslatePayload, MarkdownWorkflowParams, TextWorkflowParams, JsonWorkflowParams, \
     XlsxWorkflowParams, DocxWorkflowParams, SrtWorkflowParams, EpubWorkflowParams, HtmlWorkflowParams, \
     AssWorkflowParams, PPTXWorkflowParams
@@ -59,6 +60,7 @@ def create_workflow_from_payload(payload: TranslatePayload, logger: logging.Logg
     def build_html_config(config_type):
         options = (payload.html_exporter_options.model_dump(exclude_none=True)
                    if payload.html_exporter_options else {})
+        options.setdefault("cdn", HTML_CDN)
         if config_type is not PPTX2HTMLExporterConfig:
             options.pop("include_hidden_slides", None)
         return config_type(**options)

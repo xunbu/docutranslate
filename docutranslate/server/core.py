@@ -493,8 +493,10 @@ class TranslationService:
             downloadable_files = {}
             filename_stem = task_state["original_filename_stem"]
 
-            is_cdn_available = True
-            if self.httpx_client is not None:
+            # Honor the resolved export setting before making any external request.
+            html_config = getattr(getattr(workflow, "config", None), "html_exporter_config", None)
+            is_cdn_available = bool(html_config and html_config.cdn)
+            if is_cdn_available and self.httpx_client is not None:
                 try:
                     await self.httpx_client.head(
                         "https://s4.zstatic.net/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js",
@@ -503,7 +505,7 @@ class TranslationService:
                 except (httpx.TimeoutException, httpx.RequestError):
                     is_cdn_available = False
                     task_logger.warning("CDN连接失败，将使用本地JS进行渲染。")
-            else:
+            elif is_cdn_available:
                 is_cdn_available = False
                 task_logger.warning("HTTP客户端未初始化，将使用本地JS进行渲染。")
 

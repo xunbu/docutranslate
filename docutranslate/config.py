@@ -237,6 +237,7 @@ SEGMENT_MODE = _get_env_str("DOCUTRANSLATE_SEGMENT_MODE", "line")
 # 系统参数
 # ============================================================
 PORT = _get_env_int("DOCUTRANSLATE_PORT", 8010)
+HTML_CDN = _get_env_bool("DOCUTRANSLATE_HTML_CDN", True)
 PROXY_ENABLED = _get_env_bool("DOCUTRANSLATE_PROXY_ENABLED", False)
 CACHE_NUM = _get_env_int("DOCUTRANSLATE_CACHE_NUM", 10)
 # 内存中保留的任务记录上限（<=0 表示不限制）；超出后淘汰最旧的已结束任务。
