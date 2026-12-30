@@ -531,6 +531,12 @@ A: Yes. Local translation can be achieved by deploying a local LLM (Ollama/LM St
 **Q: PDF cache mechanism?**
 A: `MarkdownBasedWorkflow` caches parsing results in memory (last 10 parses). Configure via `DOCUTRANSLATE_CACHE_NUM`.
 
+**Can I reuse several glossaries in the Web UI?**
+
+Under **Glossary → Saved Glossaries**, enter a name and save the current terms. To switch, select a saved name and choose **Load**. Loading replaces the current terms for future tasks. Saving again under the same name asks before overwriting. Clearing the current terms leaves saved copies intact.
+
+Saved copies stay in plain text in this browser for the current site and port. They are loaded only on request. Clearing site data removes them. Keep the original CSV as a backup, especially on shared devices.
+
 **Q: Enable proxy?**
 A: Set `system_proxy_enable=True` in TranslatorConfig.
 
