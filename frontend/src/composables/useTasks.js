@@ -1,4 +1,4 @@
-import { ref, reactive, computed, nextTick } from 'vue';
+import { ref, shallowRef, reactive, computed, nextTick } from 'vue';
 import { emptyToNull } from '../utils/helpers.js';
 
 // 格式化错误信息，处理 FastAPI 422 验证错误等复杂格式
@@ -154,25 +154,47 @@ export function useTasks(settings, glossary, i18n) {
     };
 
     // ===== Folder Upload =====
+    const folderFiles = shallowRef([]);
+    const selectedTypes = ref([]);
+    const extension = file => {
+        const dot = file.name.lastIndexOf('.');
+        return dot > 0 ? file.name.slice(dot + 1).toLowerCase() : '';
+    };
+    const folderTypes = computed(() => {
+        const counts = new Map();
+        for (const file of folderFiles.value) {
+            const ext = extension(file);
+            counts.set(ext, (counts.get(ext) || 0) + 1);
+        }
+        return [...counts].sort(([a], [b]) => a.localeCompare(b));
+    });
+    const selectAllTypes = checked => {
+        selectedTypes.value = checked ? folderTypes.value.map(([ext]) => ext) : [];
+    };
+    const cancelFolder = () => {
+        folderFiles.value = [];
+        selectedTypes.value = [];
+    };
+    const importSelected = () => {
+        const selected = new Set(selectedTypes.value);
+        let lastTask;
+        for (const file of folderFiles.value) {
+            const ext = extension(file);
+            if (!selected.has(ext)) continue;
+            const task = createNewTask();
+            task.file = file;
+            task.fileName = file.name;
+            task.detectedWorkflow = default_workflows[ext] || 'markdown_based';
+            lastTask = task;
+        }
+        if (lastTask) selectTaskWorkflow(lastTask);
+        cancelFolder();
+    };
     const handleFolderSelect = (e) => {
-        const files = Array.from(e.target.files);
-        if (files.length === 0) return;
-        files.forEach(f => {
-            const task = reactive({
-                uiId: 'card_' + Math.random().toString(36).substring(2, 9),
-                backendId: null, file: f, fileName: f.name, logs: '', statusMessage: '',
-                statusClass: 'text-muted', isTranslating: false, isFinished: false, isProcessing: false,
-                validationError: false, downloads: null, attachment: null, initializing: false, isDragOver: false,
-                progressPercent: 0, detectedWorkflow: null
-            });
-            tasks.value.unshift(task);
-            const ext = f.name.split('.').pop().toLowerCase();
-            const newWorkflow = default_workflows[ext] || 'markdown_based';
-            form.workflow_type = newWorkflow;
-            task.detectedWorkflow = newWorkflow;
-            saveSetting('translator_last_workflow', newWorkflow);
-        });
+        folderFiles.value = Array.from(e.target.files);
         e.target.value = '';
+        selectAllTypes(true);
+        if (folderTypes.value.length === 1) importSelected();
     };
 
     // ===== Batch Run =====
@@ -598,6 +620,7 @@ export function useTasks(settings, glossary, i18n) {
         triggerFileInput,
         selectTaskWorkflow,
         handleFolderSelect,
+        folderImport: { folderTypes, selectedTypes, selectAllTypes, cancelFolder, importSelected },
         startNextPendingTask,
         runAllPendingTasks,
         buildPayload,

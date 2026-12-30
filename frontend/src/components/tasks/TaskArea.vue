@@ -44,6 +44,30 @@
                 </Tooltip>
             </div>
         </div>
+        <Modal :model-value="folderTypes.length > 1" :title="t('folderTypesTitle')" size="sm"
+               @update:model-value="cancelFolder">
+            <label class="flex items-center gap-2 font-medium mb-2">
+                <input type="checkbox" :checked="selectedTypes.length === folderTypes.length"
+                       :indeterminate="selectedTypes.length > 0 && selectedTypes.length < folderTypes.length"
+                       @change="selectAllTypes($event.target.checked)">
+                {{ t('folderSelectAll') }}
+            </label>
+            <label v-for="[ext, count] in folderTypes" :key="ext" class="flex items-center gap-2 py-1">
+                <input type="checkbox" v-model="selectedTypes" :value="ext">
+                <span class="break-all">{{ ext ? '.' + ext : t('folderNoExtension') }} ({{ count }})</span>
+            </label>
+            <template #footer>
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="px-3 py-1.5 border rounded" @click="cancelFolder">
+                        {{ t('cancelBtn') }}
+                    </button>
+                    <button type="button" class="px-3 py-1.5 bg-primary text-white rounded disabled:opacity-50"
+                            :disabled="!selectedTypes.length" @click="importSelected">
+                        {{ t('folderImportSelected') }}
+                    </button>
+                </div>
+            </template>
+        </Modal>
         <div id="task-container">
             <div v-if="tasks.length === 0" class="flex flex-col items-center justify-center text-gray-500 dark:text-gray-400 mt-5">
                 <img src="/static/favicon.ico" alt="LOGO" style="width:10%;min-width: 55px; height: auto;">
@@ -71,6 +95,7 @@
 <script setup>
 import { inject } from 'vue';
 import TaskCard from './TaskCard.vue';
+import Modal from '../ui/Modal.vue';
 import Tooltip from '../ui/Tooltip.vue';
 import Heroicon from '../ui/Heroicon.vue';
 
@@ -90,6 +115,7 @@ const handleTaskFileDrop = inject('handleTaskFileDrop');
 const triggerFileInput = inject('triggerFileInput');
 const selectTaskWorkflow = inject('selectTaskWorkflow');
 const handleFolderSelectFn = inject('handleFolderSelect');
+const { folderTypes, selectedTypes, selectAllTypes, cancelFolder, importSelected } = inject('folderImport');
 const runAllPendingTasks = inject('runAllPendingTasks');
 const toggleTaskState = inject('toggleTaskState');
 const copyLog = inject('copyLog');
