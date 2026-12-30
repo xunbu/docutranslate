@@ -6,11 +6,14 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from io import BytesIO
+from urllib.parse import unquote
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 import markdown
 from lxml import etree as ET, html
+from markdown.extensions.toc import slugify_unicode
+from PIL import Image
 
 from docutranslate.exporter.md.base import MDExporter, MDExporterConfig
 from docutranslate.ir.document import Document
@@ -48,13 +51,14 @@ def decode_image(url: str) -> tuple[str, bytes] | None:
         data = base64.b64decode("".join(payload.split()), validate=True)
     except (ValueError, binascii.Error):
         return None
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "png", data
-    if data.startswith(b"\xff\xd8\xff"):
-        return "jpeg", data
-    if data.startswith((b"GIF87a", b"GIF89a")):
-        return "gif", data
-    return None
+    # A matching signature alone does not make a usable cover or illustration.
+    try:
+        with Image.open(BytesIO(data), formats=("PNG", "JPEG", "GIF")) as image:
+            kind = image.format.lower()
+            image.verify()
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+        return None
+    return kind, data
 
 
 def _xml(root):
@@ -75,13 +79,14 @@ def _page(title, language, body):
 
 
 def _content(source, images):
-    markup = markdown.markdown(source, extensions=["tables", "fenced_code", "toc"])
+    markup = markdown.markdown(source, extensions=["tables", "fenced_code", "toc", "sane_lists"])
     body = html.fragment_fromstring(markup, create_parent="body")
     for node in body.xpath(".//script|.//style|.//iframe|.//object|.//template|.//comment()"):
         node.drop_tree()
 
     # Give targets stable XML IDs, including headings with non-Latin text.
     anchors = {}
+    heading_aliases = {}
     headings = []
     for index, node in enumerate(list(body.iterdescendants()), start=1):
         if node.tag not in TEXT_TAGS:
@@ -98,6 +103,8 @@ def _content(source, images):
                 label = " ".join(node.text_content().split())
                 if label:
                     headings.append((target, label))
+                    # Keep the original ASCII slugs and explicit IDs authoritative.
+                    heading_aliases.setdefault(slugify_unicode(label, "-"), target)
         if node.tag == "img":
             image = decode_image(attrs.get("src", ""))
             alt = attrs.get("alt", "")
@@ -111,6 +118,10 @@ def _content(source, images):
             href = attrs.get("href", "")
             if href.startswith(("#", "https://", "http://", "mailto:")):
                 node.set("href", href)
+        elif node.tag in ("ol", "li"):
+            key = "start" if node.tag == "ol" else "value"
+            if re.fullmatch(r"-?[0-9]+", attrs.get(key, "")):
+                node.set(key, attrs[key])
         elif node.tag in ("td", "th"):
             for key in ("rowspan", "colspan"):
                 if re.fullmatch(r"[1-9][0-9]*", attrs.get(key, "")):
@@ -118,8 +129,10 @@ def _content(source, images):
     for link in body.iter("a"):
         href = link.get("href", "")
         if href.startswith("#"):
-            if href[1:] in anchors:
-                link.set("href", "#" + anchors[href[1:]])
+            fragment = unquote(href[1:])
+            target = anchors.get(href[1:]) or anchors.get(fragment) or heading_aliases.get(fragment)
+            if fragment and target:
+                link.set("href", "#" + target)
             else:
                 del link.attrib["href"]
     return body, headings

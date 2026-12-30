@@ -107,3 +107,36 @@ def test_heading_targets_keep_links_and_exclude_active_content(tmp_path):
 def test_invalid_cover_rejected(cover):
     with pytest.raises(ValidationError):
         resolve_payload({"skip_translate": True, "epub_exporter_options": {"cover_image": cover}}, "test.md")
+
+def test_unicode_heading_links_and_numbered_lists_survive_epub_export(tmp_path):
+    source = tmp_path / "chapter.md"
+    source.write_text(
+        "## 引言\n\n[原文](#引言) [encoded](#%E5%BC%95%E8%A8%80)\n\n"
+        "## Café\n\n[ASCII](#cafe) [Unicode](#café) [missing](#absent)\n\n"
+        "7. Seven\n8. Eight\n\n- Bullet\n\n"
+        '<ol start="42"><li value="55">Next</li></ol>',
+        encoding="utf-8",
+    )
+    result = Client().translate(str(source), skip_translate=True, epub_exporter_options={})
+    with ZipFile(BytesIO(base64.b64decode(result.export("epub")))) as book:
+        page = ET.fromstring(book.read("EPUB/content.xhtml"))
+    first, second = ["#" + h.get("id") for h in page.findall(".//{*}h2")]
+    assert [link.get("href") for link in page.findall(".//{*}a")] == [first, first, second, second, None]
+    numbered, explicit = page.findall(".//{*}ol")
+    assert numbered.get("start") == "7" and len(numbered) == 2
+    assert page.findtext(".//{*}ul/{*}li") == "Bullet"
+    assert explicit.get("start") == "42" and explicit[0].get("value") == "55"
+
+
+@pytest.mark.parametrize("data", [b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a"])
+def test_signature_only_cover_is_rejected_and_inline_image_uses_alt(tmp_path, data):
+    url = "data:image/png;base64," + base64.b64encode(data).decode()
+    with pytest.raises(ValidationError):
+        resolve_payload({"skip_translate": True, "epub_exporter_options": {"cover_image": url}}, "test.md")
+    source = tmp_path / "test.md"
+    source.write_text(f"![Replacement]({url})", encoding="utf-8")
+    result = Client().translate(str(source), skip_translate=True, epub_exporter_options={})
+    with ZipFile(BytesIO(base64.b64decode(result.export("epub")))) as book:
+        page = ET.fromstring(book.read("EPUB/content.xhtml"))
+        assert "Replacement" in "".join(page.itertext())
+        assert not any(name.startswith("EPUB/images/") for name in book.namelist())
