@@ -143,6 +143,25 @@ class HTMLExportOptions(BaseModel):
     include_hidden_slides: Optional[bool] = None
 
 
+class EpubExportOptions(BaseModel):
+    """Opt in with an empty object to use the first heading or filename."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str | None = Field(None, max_length=512)
+    author: str | None = Field(None, max_length=512)
+    language: str = Field("und", pattern=r"^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$", max_length=64)
+    cover_image: str | None = Field(None, max_length=700000, repr=False)
+
+    @field_validator("cover_image")
+    @classmethod
+    def validate_cover_image(cls, value):
+        if value is not None:
+            from docutranslate.exporter.md.md2epub_exporter import decode_image
+            image = decode_image(value)
+            if not image or image[0] not in ("jpeg", "png") or len(image[1]) > 512 * 1024:
+                raise ValueError("EPUB cover must be an inline JPEG or PNG up to 512 KiB")
+        return value
+
+
 class BaseWorkflowParams(BaseModel):
     html_exporter_options: Optional[HTMLExportOptions] = None
     skip_translate: bool = Field(
@@ -329,6 +348,7 @@ class BaseWorkflowParams(BaseModel):
 # 这是必须添加的关键部分，让 Auto 模式能够显式识别这些参数
 class UniversalParamsMixin(BaseModel):
     # Markdown/PDF 相关
+    epub_exporter_options: EpubExportOptions | None = None
     convert_engine: Optional[Literal["identity", "mineru", "mineru_deploy"]] = None
     mineru_token: Optional[str] = None
     model_version: Optional[Literal["pipeline", "vlm", "MinerU-HTML"]] = None
@@ -377,6 +397,7 @@ class AutoWorkflowParams(BaseWorkflowParams, UniversalParamsMixin):
 
 
 class MarkdownWorkflowParams(BaseWorkflowParams):
+    epub_exporter_options: EpubExportOptions | None = None
     workflow_type: Literal["markdown_based"] = Field(
         ..., description="指定使用基于Markdown的翻译工作流。"
     )

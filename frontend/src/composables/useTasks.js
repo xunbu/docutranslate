@@ -256,6 +256,12 @@ export function useTasks(settings, glossary, i18n) {
         if (workflowType === 'markdown_based') {
             basePayload.convert_engine = form.convert_engine;
             basePayload.md2docx_engine = form.md2docx_engine === 'null' ? null : form.md2docx_engine;
+            if (settings.epubOptions?.enabled) {
+                const { title, author, cover_image } = settings.epubOptions;
+                basePayload.epub_exporter_options = {
+                    title: emptyToNull(title), author: emptyToNull(author), cover_image,
+                };
+            }
             if (form.convert_engine === 'mineru') {
                 basePayload.mineru_token = emptyToNull(form.mineru_token);
                 basePayload.model_version = form.model_version;
@@ -414,6 +420,9 @@ export function useTasks(settings, glossary, i18n) {
 
         task.initializing = true;
         try {
+            if (workflowType === 'markdown_based' && settings.epubOptions?.enabled) {
+                await settings.epubOptions.pending;
+            }
             const formData = new FormData();
             formData.append('file', task.file);
             formData.append('payload', JSON.stringify(buildPayload(workflowType)));

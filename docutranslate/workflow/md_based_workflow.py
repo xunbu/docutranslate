@@ -20,9 +20,10 @@ from docutranslate.exporter.md.md2html_exporter import MD2HTMLExporterConfig, MD
 from docutranslate.exporter.md.md2md_exporter import MD2MDExporter
 from docutranslate.exporter.md.md2mdzip_exporter import MD2MDZipExporter
 from docutranslate.exporter.md.md2docx_exporter import MD2DocxExporterConfig, MD2DocxExporter
+from docutranslate.exporter.md.md2epub_exporter import MD2EpubExporterConfig, MD2EpubExporter
 from docutranslate.exporter.md.types import ConvertEngineType
 from docutranslate.workflow.base import Workflow, WorkflowConfig
-from docutranslate.workflow.interfaces import MDFormatsExportable, HTMLExportable, DocxExportable
+from docutranslate.workflow.interfaces import MDFormatsExportable, HTMLExportable, DocxExportable, EpubExportable
 from docutranslate.translator.ai_translator.md_translator import MDTranslatorConfig, MDTranslator
 
 
@@ -33,11 +34,13 @@ class MarkdownBasedWorkflowConfig(WorkflowConfig):
     translator_config: MDTranslatorConfig
     html_exporter_config: MD2HTMLExporterConfig
     md2docx_exporter_config: MD2DocxExporterConfig | None
+    md2epub_exporter_config: MD2EpubExporterConfig | None = None
 
 
 class MarkdownBasedWorkflow(Workflow[MarkdownBasedWorkflowConfig, Document, MarkdownDocument],
                             HTMLExportable[MD2HTMLExporterConfig],
                             MDFormatsExportable[ExporterConfig],
+                            EpubExportable[MD2EpubExporterConfig],
                             DocxExportable[MD2DocxExporterConfig]):
     _converter_factory: dict[
         ConvertEngineType, Tuple[Type[X2MarkdownConverter | ConverterIdentity], Type[
@@ -181,6 +184,15 @@ class MarkdownBasedWorkflow(Workflow[MarkdownBasedWorkflowConfig, Document, Mark
                              _: ExporterConfig | None = None) -> Self:
 
         self._save(exporter=MD2MDZipExporter(), name=name, output_dir=output_dir)
+        return self
+
+    def export_to_epub(self, config: MD2EpubExporterConfig | None = None) -> bytes:
+        return self._export(MD2EpubExporter(config or self.config.md2epub_exporter_config)).content
+
+    def save_as_epub(self, name: str = None, output_dir: Path | str = "./output",
+                     config: MD2EpubExporterConfig | None = None) -> Self:
+        self._save(exporter=MD2EpubExporter(config or self.config.md2epub_exporter_config),
+                   name=name, output_dir=output_dir)
         return self
 
     def export_to_docx(self, config: MD2DocxExporterConfig | None = None) -> bytes:

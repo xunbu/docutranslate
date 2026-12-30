@@ -359,6 +359,7 @@
                 </select>
                 <div class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ t('md2docxEngineHelp') || '选择将Markdown导出为Docx的方式' }}</div>
             </div>
+            <EpubExportSettings :t="t" />
         </div>
     </Collapse>
 </template>
@@ -372,6 +373,7 @@ import Button from '../ui/Button.vue';
 import Toggle from '../ui/Toggle.vue';
 import Tooltip from '../ui/Tooltip.vue';
 import Heroicon from '../ui/Heroicon.vue';
+import EpubExportSettings from './EpubExportSettings.vue';
 
 const props = defineProps({
     t: Function,

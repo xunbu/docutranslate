@@ -736,7 +736,9 @@ class TranslationService:
                 f"{filename_stem}_translated.srt",
                 True,
             )
-        if isinstance(workflow, EpubExportable):
+        if isinstance(workflow, EpubExportable) and (
+            not isinstance(workflow, MarkdownBasedWorkflow) or workflow.config.md2epub_exporter_config is not None
+        ):
             export_map["epub"] = (
                 workflow.export_to_epub,
                 f"{filename_stem}_translated.epub",

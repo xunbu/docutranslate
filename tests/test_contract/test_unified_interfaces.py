@@ -23,6 +23,7 @@ from test_mcp_workflow_sdk_fixes import fake_mcp_server_module, FakeService
 def test_every_workflow_shares_config_exports_and_progress(workflow):
     payload = resolve_payload({"workflow_type": workflow, "skip_translate": True,
                                "convert_engine": "identity", "md2docx_engine": "python",
+                               "epub_exporter_options": {},
                                "streaming": False, "stream_idle_timeout": 17,
                                "non_stream_timeout": None}, f"sample.{workflow}")
     progress = object()
