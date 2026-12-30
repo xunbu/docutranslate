@@ -446,3 +446,40 @@ def test_translate_survives_output_that_breaks_reparse(monkeypatch, use_async):
 
     assert document.content != baseline, "翻译结果被丢弃"
     assert TRICKY_TRANSLATION in document.content.decode("utf-8")
+
+
+@pytest.mark.parametrize("use_async", [False, True])
+def test_extra_id_cannot_overwrite_another_cue(monkeypatch, use_async):
+    document = _srt_document(3)
+    seen = []
+
+    async def handler(request):
+        payload = json.loads(request.content)
+        source = json.loads(get_original_segments(payload["messages"][-1]["content"]))
+        [cue_id] = source
+        seen.append(cue_id)
+        result = [{"id": cue_id, "t": "字幕" + cue_id}]
+        if cue_id == "2":
+            # 最后一块包含自己的完整译文，还多返回了前一块的数字 ID。
+            result.append({"id": 1, "t": "错位的字幕"})
+        return httpx.Response(200, json={
+            "choices": [{"message": {"content": json.dumps(result)}, "finish_reason": "stop"}],
+        })
+
+    async_client = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: async_client(
+        **{**kwargs, "transport": httpx.MockTransport(handler)},
+    ))
+    translator = SrtTranslator(SrtTranslatorConfig(
+        base_url="https://example.invalid/v1", api_key="test", model_id="test",
+        streaming=False, retry=0, chunk_size=38,
+    ))
+    if use_async:
+        asyncio.run(translator.translate_async(document))
+    else:
+        translator.translate(document)
+
+    cues = list(srt.parse(document.content.decode("utf-8")))
+    assert sorted(seen) == ["0", "1", "2"]
+    assert _windows(cues) == [(2, 3), (4, 5), (6, 7)]
+    assert [cue.content for cue in cues] == ["字幕0", "字幕1", "字幕2"]

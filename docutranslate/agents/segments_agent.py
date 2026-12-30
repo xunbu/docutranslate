@@ -265,14 +265,13 @@ class SegmentsTranslateAgent(Agent):
                 for key in missing_keys:
                     final_chunk[key] = str(original_chunk[key])
 
-                # 如果所有ID都匹配了，直接返回
-                if not missing_keys and not extra_keys:
-                    return final_chunk
-
                 # 如果有缺失的ID，抛出部分结果异常
                 if missing_keys:
                     logger.warning(f"缺失的ID: {missing_keys}")
                     raise PartialAgentResultError("ID不匹配，触发重试", partial_result=final_chunk, append_prompt=f"\nBe careful not to omit any IDs from the input; do not combine sentences when translating.\n")
+
+                # 多余的 ID 可能属于另一个分块，不能带回全局结果覆盖对应字幕。
+                return final_chunk
 
             # 如果ID完全匹配（理想情况），正常返回
             for key, value in result_dict.items():
