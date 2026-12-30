@@ -27,6 +27,7 @@ class AiTranslatorConfig(TranslatorConfig, AgentConfig):
     glossary: Glossary | None = None
     glossary_dict: Dict[str, str] | None = None
     glossary_generate_enable: bool = False
+    glossary_only: bool = False
     glossary_agent_config: GlossaryAgentConfig | None = None
     skip_translate: bool = False  # 当skip_translate为False时base_url、model_id为必填项
 
@@ -41,8 +42,9 @@ class AiTranslator(Translator[T]):
 
     def __init__(self, config: AiTranslatorConfig):
         super().__init__(config=config)
-        self.skip_translate = config.skip_translate
-
+        # A review pass creates the extractor but no translation agent.
+        # Explicit skip_translate still suppresses both kinds of model calls.
+        self.skip_translate = config.skip_translate or config.glossary_only
 
         if config.glossary:
             self.glossary = config.glossary
@@ -57,7 +59,7 @@ class AiTranslator(Translator[T]):
         ):
             raise ValueError("skip_translate不为false时，base_url、api_key、model_id为必填项")
 
-        if not self.skip_translate and config.glossary_generate_enable:
+        if not config.skip_translate and config.glossary_generate_enable:
             # 创建术语表进度回调 (20% - 30%)
             def glossary_progress_callback(current: int, total: int):
                 if self.progress_tracker:

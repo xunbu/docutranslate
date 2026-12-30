@@ -204,7 +204,7 @@ export function useTasks(settings, glossary, i18n) {
     };
 
     // ===== Translation Logic =====
-    const buildPayload = (workflowType = form.workflow_type) => {
+    const buildPayload = (workflowType = form.workflow_type, glossaryOnly = false) => {
         const basePayload = {
             skip_translate: form.skip_translate,
             base_url: emptyToNull(form.base_url),
@@ -298,6 +298,7 @@ export function useTasks(settings, glossary, i18n) {
             Object.assign(basePayload, params);
         }
 
+        if (glossaryOnly) basePayload.glossary_only = true;
         return basePayload;
     };
 
@@ -360,7 +361,7 @@ export function useTasks(settings, glossary, i18n) {
         });
     };
 
-    const toggleTaskState = async (task, errors) => {
+    const toggleTaskState = async (task, errors, glossaryOnly = false) => {
         if (task.removed || task.initializing) return;
         if (task.isTranslating) {
             task.initializing = true;
@@ -393,7 +394,7 @@ export function useTasks(settings, glossary, i18n) {
             task.isFinished = false;
             task.logs = '';
             task.downloads = null;
-            await toggleTaskState(task, errors);
+            await toggleTaskState(task, errors, glossaryOnly);
             return;
         }
 
@@ -416,7 +417,7 @@ export function useTasks(settings, glossary, i18n) {
         try {
             const formData = new FormData();
             formData.append('file', task.file);
-            formData.append('payload', JSON.stringify(buildPayload(workflowType)));
+            formData.append('payload', JSON.stringify(buildPayload(workflowType, glossaryOnly)));
             const res = await fetch('/service/translate/file', {
                 method: 'POST',
                 body: formData

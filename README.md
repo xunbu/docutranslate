@@ -516,6 +516,12 @@ result.save(fmt="markdown")
 
 ## FAQ
 
+**How do I review terms before translating?**
+
+Go to **Glossary → Edit Glossary** to add terms or correct an imported CSV. To review automatically generated terms, turn on **Auto-generate Glossary**, leave **Skip Translation** off and select **Extract Glossary Only** on the file. This calls the glossary model with the document text. It produces a CSV attachment without translating the document.
+
+Choose **Attachments → Review Glossary**, edit the terms and save. Turn off **Auto-generate Glossary**, then choose **Re-translate**. Saving replaces the current glossary for future submissions in this tab. It leaves the original attachment intact until the task is released.
+
 **Q: Output is in original language?**
 A: Check logs for errors. Usually due to exhausted API credits or network issues.
 

@@ -146,6 +146,12 @@
                             <span>{{ t('taskCardAttachmentBtn') }}</span>
                         </button>
                     </template>
+                    <button v-if="task.attachment.glossary" type="button"
+                            class="w-full px-3 py-1.5 text-sm text-primary hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+                            @click="openGlossaryModal(task.attachment.glossary)">
+                        <Heroicon name="ClipboardDocumentListIcon" class="w-4 h-4" />
+                        {{ t('glossaryReview') }}
+                    </button>
                     <a v-for="(link, name) in task.attachment" :key="name"
                        :href="link"
                        class="block px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2">
@@ -154,6 +160,12 @@
                     </a>
                 </Dropdown>
             </div>
+            <button v-if="form.glossary_generate_enable && !form.skip_translate && task.file &&
+                          !task.initializing && !task.isTranslating && !task.isFinished"
+                    type="button" class="px-3 py-1 text-sm rounded border border-primary text-primary mr-2"
+                    @click.stop="emit('toggleTaskState', task, true)">
+                {{ t('glossaryExtract') }}
+            </button>
             <button
                 class="px-3 py-1 text-sm rounded transition-colors ml-auto"
                 :class="[
@@ -184,7 +196,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import { getFileIcon, getDownloadIcon } from '../../utils/helpers';
 import Tooltip from '../ui/Tooltip.vue';
 import Dropdown from '../ui/Dropdown.vue';
@@ -207,6 +219,8 @@ const emit = defineEmits([
     'toggleTaskState',
 ]);
 
+const form = inject('form');
+const openGlossaryModal = inject('openGlossaryModal');
 const onSelectTask = () => emit('selectTask', props.task);
 const onRemoveTask = () => emit('removeTask', props.task);
 const onFileSelect = (e) => emit('fileSelect', e, props.task);
