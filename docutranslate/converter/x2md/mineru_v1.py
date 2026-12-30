@@ -111,10 +111,24 @@ class MineruV1:
             "output_formats": ["default"],
         }
 
+    def _task_files(self, task):
+        files = task.get("files")
+        if files is None:
+            return []
+        if not isinstance(files, list):
+            raise RuntimeError("MinerU Tasks response has invalid files")
+        if len(files) > 1:
+            raise RuntimeError("MinerU Tasks response returned multiple files for a single-file request")
+        return files
+
     def _tasks_flow(self, document, features):
-        if "default" not in (features.get("task_output_formats") or []):
+        formats = features.get("task_output_formats")
+        sources = features.get("sources")
+        if not isinstance(formats, list) or not isinstance(sources, list):
+            raise RuntimeError("MinerU Tasks service returned invalid task_output_formats or sources")
+        if "default" not in formats:
             raise RuntimeError("MinerU Tasks service does not support default ZIP output required for Markdown and images")
-        if "upload" not in (features.get("sources") or []):
+        if "upload" not in sources:
             raise RuntimeError("MinerU Tasks service does not support uploaded file sources")
         self.logger.info("检测到 MinerU 4.1+ Tasks API，使用 /v1/tasks 任务协议")
         self._warn_legacy_options_ignored()
@@ -125,23 +139,27 @@ class MineruV1:
         task_id = _field(task, "task_id")
         q_id = quote(task_id, safe="")
 
-        for item in task.get("files") or []:
+        create_files = self._task_files(task)
+        for item in create_files:
             upload = item.get("upload") if isinstance(item, dict) else None
             if not (isinstance(upload, dict) and upload.get("url")):
                 continue
+            raw_upload_url = upload.get("url")
+            if not isinstance(raw_upload_url, str):
+                raise RuntimeError("MinerU Tasks upload.url must be a string")
             method = upload.get("method") or "PUT"
             if method != "PUT":
                 raise RuntimeError(f"MinerU Tasks unsupported upload method: {method}")
             upload_headers = upload.get("headers")
             headers = dict(upload_headers) if isinstance(upload_headers, dict) else {"Content-Type": "application/octet-stream"}
-            response = yield self._request("PUT", str(upload["url"]), headers=headers,
+            response = yield self._request("PUT", raw_upload_url, headers=headers,
                                            content=document.content, timeout=self.transfer_timeout)
             if not response.is_success:
                 raise RuntimeError(f"MinerU Tasks byte upload failed: HTTP {response.status_code}: {response.text[:200]}")
 
         has_upload_urls = any(
             isinstance(item, dict) and isinstance(item.get("upload"), dict) and item["upload"].get("url")
-            for item in (task.get("files") or [])
+            for item in create_files
         )
         deadline = time.monotonic() + self.task_timeout
         status = task.get("status")
@@ -157,26 +175,29 @@ class MineruV1:
                 raise TimeoutError(f"MinerU Tasks task {task_id} exceeded {self.task_timeout} seconds")
             response = yield self._request("GET", f"v1/tasks/{q_id}", timeout=remaining)
             task = _json(response)
+            files_now = self._task_files(task)
             status = task.get("status")
             if status == "waiting-file" and not has_upload_urls:
                 raise RuntimeError(f"MinerU Tasks task {task_id} is waiting-file but no upload URL was provided")
 
+        detail = task.get("error") or ""
+        for item in self._task_files(task):
+            if isinstance(item, dict) and item.get("error"):
+                detail = item["error"]
+                break
         if status not in ("completed", "partial"):
-            detail = task.get("error") or []
-            for item in task.get("files") or []:
-                if isinstance(item, dict) and item.get("error"):
-                    detail = item["error"]
-                    break
             raise RuntimeError(f"MinerU Tasks task {task_id} status={status}: {detail or task.get('files', [])}")
 
         entry = next(
-            (f for f in (task.get("files") or []) if isinstance(f, dict) and f.get("status") == "completed"),
+            (f for f in self._task_files(task) if isinstance(f, dict) and f.get("status") == "completed"),
             None,
         )
         if entry is None:
-            raise RuntimeError(f"MinerU Tasks task {task_id} has no completed file result")
+            raise RuntimeError(f"MinerU Tasks task {task_id} status={status} has no completed file result: {detail or self._task_files(task)}")
         if entry.get("result_url"):
-            target = str(entry["result_url"])
+            if not isinstance(entry["result_url"], str):
+                raise RuntimeError("MinerU Tasks result_url must be a string")
+            target = entry["result_url"]
         else:
             file_id = quote(_field(entry, "file_id"), safe="")
             target = f"v1/files/{file_id}/content"
