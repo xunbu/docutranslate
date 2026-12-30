@@ -285,6 +285,8 @@ print(f"Exported content length: {len(base64_content)}")
 | **glossary_dict** | `dict` | - | Glossary dictionary (e.g., `{"Jobs": "Steve Jobs"}`) |
 | **glossary_agent_config** | `dict` | - | Glossary agent configuration |
 
+To keep a known name in its original spelling, import a glossary CSV with a `src,dst` header and the same name in both columns, e.g. `Ada Lovelace,Ada Lovelace`. Your entry takes priority over automatically generated variants. The model receives this as an instruction, so check the spelling in the result.
+
 #### Result Methods
 
 | Method | Parameters | Description |

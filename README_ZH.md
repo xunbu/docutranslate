@@ -284,6 +284,8 @@ print(f"导出内容长度: {len(base64_content)}")
 | **glossary_dict** | `dict` | - | 术语表字典（如 `{"Jobs": "Steve Jobs"}`） |
 | **glossary_agent_config** | `dict` | - | 术语表代理配置 |
 
+要保留已知人名，可在翻译前导入含 `src,dst` 表头的术语表，给两列填写同一个名字，例如 `Ada Lovelace,Ada Lovelace`。自动提取的同名词条会让位于手动设置。术语表通过提示词传给模型，建议复核译文中的拼写。
+
 #### Result 方法说明
 
 | 方法 | 参数 | 说明 |

@@ -106,3 +106,22 @@ def test_glossary_dict2csv_custom_delimiter():
     assert doc.stem == "custom"
     content = doc.content.decode("utf-8")
     assert "src\tdst" in content
+
+
+def test_generated_glossary_respects_user_spelling_and_kept_names():
+    glossary = Glossary({"Ada Lovelace": "Ada Lovelace", "Analytical Engine": "分析机"})
+    glossary.update({" ada lovelace ": "阿达", "ANALYTICAL ENGINE": "解析机", "Notes": "笔记"})
+
+    prompt = glossary.build_incremental_prompt("Notes on the Analytical Engine by Ada Lovelace")
+    assert "Ada Lovelace=>Ada Lovelace" in prompt
+    assert "Analytical Engine=>分析机" in prompt
+    assert "notes=>笔记" in prompt
+    assert "阿达" not in prompt and "解析机" not in prompt
+    assert "verbatim" in prompt
+    assert "verbatim" not in glossary.build_incremental_prompt("Notes")
+
+
+def test_update_uses_the_same_case_folding_as_prompt_matching():
+    glossary = Glossary({"Straße": "街道"})
+    glossary.update({"STRASSE": "大街", "A": "甲", "a": "乙"})
+    assert glossary.glossary_dict == {"Straße": "街道", "a": "甲"}
