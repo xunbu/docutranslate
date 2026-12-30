@@ -7,6 +7,14 @@ from .agent import Agent, AgentConfig
 from ..glossary.glossary import Glossary
 
 
+# Only inspect a complete block at the start of a reply. Never strip arbitrary
+# fenced Markdown or search for instructions in the body of a translation.
+_LEADING_FENCE = re.compile(
+    r" {0,3}```(?:[ \t]+|(?:markdown|md|text)?[ \t]*\r?\n(.*?)^ {0,3})```[ \t]*(?:\r?\n|\Z)",
+    re.IGNORECASE | re.MULTILINE | re.DOTALL,
+)
+
+
 def get_original_markdown(prompt: str):
     match = re.search(r'<input>\n(.*)\n</input>', prompt, re.DOTALL)
     if match:
@@ -53,8 +61,10 @@ class MDTranslateAgent(Agent):
         self.to_lang = config.to_lang
         self.system_prompt = _build_system_prompt(self.to_lang)
         self.custom_prompt = config.custom_prompt
+        self._custom_rules = ""
         if config.custom_prompt:
-            self.system_prompt += "\n# **Important rules or background** \n" + self.custom_prompt + '\nEND\n'
+            self._custom_rules = f"# **Important rules or background** \n{self.custom_prompt}\nEND\n"
+            self.system_prompt += "\n" + self._custom_rules
         self.glossary_dict = config.glossary_dict
 
     def _pre_send_handler(self, system_prompt, prompt):
@@ -65,14 +75,47 @@ class MDTranslateAgent(Agent):
                 prompt = incremental_glossary + "\n" + prompt
         return system_prompt, prompt
 
+    def _result_handler(self, result: str, prompt: str, logger):
+        if not result:
+            return result
+        reply = result.lstrip("\r\n")
+        fence = _LEADING_FENCE.match(reply)
+        if fence:
+            echo = (fence[1] or "").strip()
+            if echo and echo not in {
+                (self.custom_prompt or "").strip(), self._custom_rules.strip(), self.system_prompt.strip()
+            }:
+                return result
+            remainder = reply[fence.end():]
+        else:
+            # Outside fences require the full instruction block, including its
+            # heading. A short custom instruction can also be legitimate prose.
+            prefix = next((p for p in (self.system_prompt, self._custom_rules)
+                           if p and reply.startswith(p)), None)
+            if prefix is None:
+                return result
+            echo = prefix.strip()
+            remainder = reply[len(prefix):]
+
+        source = get_original_markdown(prompt)
+        if (fence and ("```" in source or "~~~" in source)) or (echo and echo in source):
+            return result
+        if not remainder.strip():
+            # Continuations can keep the raw text on AgentResultError. Here
+            # there is no usable text, so use the invalid-response retry path.
+            raise ValueError("Markdown 响应只有空代码框或提示词，没有译文")
+        return remainder.lstrip("\r\n")
+
     def send_chunks(self, prompts: list[str]):
         prompts = [generate_prompt(prompt, self.to_lang) for prompt in prompts]
         return super().send_prompts(prompts=prompts, pre_send_handler=self._pre_send_handler,
+                                    result_handler=self._result_handler,
                                     error_result_handler=lambda prompt, logger: get_original_markdown(prompt))
 
     async def send_chunks_async(self, prompts: list[str]):
         prompts = [generate_prompt(prompt, self.to_lang) for prompt in prompts]
         return await super().send_prompts_async(prompts=prompts, pre_send_handler=self._pre_send_handler,
+                                                result_handler=self._result_handler,
                                                 error_result_handler=lambda prompt, logger: get_original_markdown(
                                                     prompt))
 

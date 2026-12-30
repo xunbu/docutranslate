@@ -264,7 +264,7 @@ print(f"Exported content length: {len(base64_content)}")
 | **tpm** | `int` | - | Tokens per minute limit |
 | **extra_body** | `str` | - | Additional request body parameters in JSON string format, will be merged into API request |
 | **thinking** | `str` | `"disable"` | Thinking mode: `"default"` (provider default), `"enable"`, `"disable"` |
-| **custom_prompt** | `str` | - | Custom prompt for translation |
+| **custom_prompt** | `str` | - | Additional instructions appended to the system prompt. The model also receives the built-in Markdown or JSON format rules. |
 | **system_proxy_enable** | `bool` | `False` | Enable system proxy |
 | **insert_mode** | `str` | `"replace"` | Docx/Xlsx/Txt insertion mode: `"replace"`, `"append"`, `"prepend"` |
 | **separator** | `str` | `"\n"` | Text separator for append/prepend modes |

@@ -263,7 +263,7 @@ print(f"导出内容长度: {len(base64_content)}")
 | **tpm** | `int` | - | 每分钟 Token 数限制 |
 | **extra_body** | `str` | - | JSON字符串格式的额外请求体参数，会合并到API请求中 |
 | **thinking** | `str` | `"auto"` | 思考模式：`"auto"`、`"none"`、`"block"` |
-| **custom_prompt** | `str` | - | 自定义翻译提示词 |
+| **custom_prompt** | `str` | - | 追加到系统提示词的翻译要求。内置的 Markdown 或 JSON 格式规则仍会发送给模型。 |
 | **system_proxy_enable** | `bool` | `False` | 启用系统代理 |
 | **insert_mode** | `str` | `"replace"` | Docx/Xlsx/Txt 插入模式：`"replace"`、`"append"`、`"prepend"` |
 | **separator** | `str` | `"\n"` | append/prepend 模式的文本分隔符 |
