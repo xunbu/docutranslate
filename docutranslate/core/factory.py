@@ -75,7 +75,7 @@ def create_workflow_from_payload(payload: TranslatePayload, logger: logging.Logg
         )
         translator_args["glossary_generate_enable"] = payload.glossary_generate_enable
         translator_args["glossary_agent_config"] = build_glossary_agent_config()
-        translator_config = MDTranslatorConfig(**translator_args)
+        translator_config = MDTranslatorConfig(**translator_args, insert_mode=payload.insert_mode)
         translator_config.progress_tracker = progress_tracker
 
         converter_config = None

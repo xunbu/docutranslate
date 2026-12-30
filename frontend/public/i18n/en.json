@@ -26,6 +26,7 @@
   "insertModeAppend": "Append to Original (Append)",
   "insertModePrepend": "Prepend to Original (Prepend)",
   "insertModeHelpTxt": "Choose how to insert the translated text.",
+  "insertModeHelpMarkdown": "Append or prepend to keep both versions of each paragraph, separated by a blank line.",
   "separatorLabel": "Separator",
   "separatorPlaceholderSimple": "e.g., \\n---\\n",
   "separatorHelp": "Character used to separate original and translated text in append or prepend mode. <code>\\n</code> represents a newline.",

@@ -265,7 +265,7 @@ print(f"导出内容长度: {len(base64_content)}")
 | **thinking** | `str` | `"auto"` | 思考模式：`"auto"`、`"none"`、`"block"` |
 | **custom_prompt** | `str` | - | 自定义翻译提示词 |
 | **system_proxy_enable** | `bool` | `False` | 启用系统代理 |
-| **insert_mode** | `str` | `"replace"` | Docx/Xlsx/Txt 插入模式：`"replace"`、`"append"`、`"prepend"` |
+| **insert_mode** | `str` | `"replace"` | Markdown/Docx/Xlsx/Txt 插入模式：`"replace"`、`"append"`、`"prepend"`。Markdown 选择 `"append"` 可在每段原文下方插入译文，`"prepend"` 则在上方插入，原译文之间空一行。若模型改变段落数，受影响的部分按整块对照。 |
 | **separator** | `str` | `"\n"` | append/prepend 模式的文本分隔符 |
 | **segment_mode** | `str` | `"line"` | 分段模式：`"line"`、`"paragraph"`、`"none"` |
 | **translate_regions** | `list` | - | Excel 翻译区域（如 `"Sheet1!A1:B10"`） |
@@ -364,7 +364,7 @@ asyncio.run(translate_multiple())
 
 | 选项 | 适用工作流 | 说明 |
 |:---|:---|:---|
-| `insert_mode` | Docx, Xlsx, Html, Epub | `"replace"`（默认）, `"append"`, `"prepend"` |
+| `insert_mode` | Markdown, Docx, Xlsx, Html, Epub | `"replace"`（默认）, `"append"`, `"prepend"` |
 | `json_paths` | Json | JSONPath 表达式（如 `["$.*", "$.name"]`） |
 | `separator` | Docx, Xlsx, Html, Epub | append/prepend 模式的文本分隔符 |
 | `convert_engine` | MarkdownBased | `"mineru"`（默认）, `"mineru_deploy"` |
@@ -452,7 +452,7 @@ if __name__ == "__main__":
 ```
 
 主要配置选项：
-- **insert_mode**: `"replace"`, `"append"`, `"prepend"` (用于 docx/xlsx/html/epub)
+- **insert_mode**: `"replace"`, `"append"`, `"prepend"` (用于 markdown/docx/xlsx/html/epub)
 - **json_paths**: JSONPath 表达式用于 JSON 翻译 (例如 `["$.*", "$.name"]`)
 - **separator**: 用于 `"append"` / `"prepend"` 模式的文本分隔符
 

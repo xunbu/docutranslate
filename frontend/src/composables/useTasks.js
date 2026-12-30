@@ -280,6 +280,7 @@ export function useTasks(settings, glossary, i18n) {
                     basePayload.mineru_deploy_server_url = emptyToNull(form.mineru_deploy_server_url);
                 }
             }
+            basePayload.insert_mode = workflowParams.markdown_based?.insert_mode || 'replace';
         } else {
             const params = {...workflowParams[workflowType]};
             if (params.separator) {

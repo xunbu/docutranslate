@@ -266,7 +266,7 @@ print(f"Exported content length: {len(base64_content)}")
 | **thinking** | `str` | `"disable"` | Thinking mode: `"default"` (provider default), `"enable"`, `"disable"` |
 | **custom_prompt** | `str` | - | Custom prompt for translation |
 | **system_proxy_enable** | `bool` | `False` | Enable system proxy |
-| **insert_mode** | `str` | `"replace"` | Docx/Xlsx/Txt insertion mode: `"replace"`, `"append"`, `"prepend"` |
+| **insert_mode** | `str` | `"replace"` | Markdown/Docx/Xlsx/Txt insertion mode: `"replace"`, `"append"`, `"prepend"`. For Markdown, `"append"` puts the translation below each source paragraph and `"prepend"` puts it above, with a blank line between them. If the model changes the paragraph count, the affected block stays together. |
 | **separator** | `str` | `"\n"` | Text separator for append/prepend modes |
 | **segment_mode** | `str` | `"line"` | Segmentation mode: `"line"`, `"paragraph"`, `"none"` |
 | **translate_regions** | `list` | - | Excel translation regions (e.g., `"Sheet1!A1:B10"`) |
@@ -365,7 +365,7 @@ For more control, use the Workflow API directly. Each workflow follows the same 
 
 | Option | Applicable Workflows | Description |
 |:---|:---|:---|
-| `insert_mode` | Docx, Xlsx, Html, Epub | `"replace"` (default), `"append"`, `"prepend"` |
+| `insert_mode` | Markdown, Docx, Xlsx, Html, Epub | `"replace"` (default), `"append"`, `"prepend"` |
 | `json_paths` | Json | JSONPath expressions (e.g., `["$.*", "$.name"]`) |
 | `separator` | Docx, Xlsx, Html, Epub | Text separator for append/prepend modes |
 | `convert_engine` | MarkdownBased | `"mineru"` (default), `"mineru_deploy"` |
@@ -453,7 +453,7 @@ All workflows follow the same pattern. Import the corresponding config and workf
 ```
 
 Key config options:
-- **insert_mode**: `"replace"`, `"append"`, or `"prepend"` (for docx/xlsx/html/epub)
+- **insert_mode**: `"replace"`, `"append"`, or `"prepend"` (for markdown/docx/xlsx/html/epub)
 - **json_paths**: JSONPath expressions for JSON translation (e.g., `["$.*", "$.name"]`)
 - **separator**: Text separator for `"append"` / `"prepend"` modes
 

@@ -151,6 +151,7 @@ export function useSettings() {
 
     // Nested Params for specific workflows
     const workflowParams = reactive({
+        markdown_based: {insert_mode: 'replace'},
         txt: {insert_mode: 'replace', separator: '\\n', segment_mode: 'line'},
         xlsx: {insert_mode: 'replace', separator: '\\n', translate_regions: '', office_password: ''},
         docx: {insert_mode: 'replace', separator: '', office_password: ''},
@@ -263,7 +264,7 @@ export function useSettings() {
     };
 
     const loadWorkflowParams = () => {
-        ['txt', 'xlsx', 'docx', 'srt', 'epub', 'html', 'ass', 'pptx'].forEach(t => {
+        ['markdown_based', 'txt', 'xlsx', 'docx', 'srt', 'epub', 'html', 'ass', 'pptx'].forEach(t => {
             workflowParams[t].insert_mode = storage.get(`translator_${t}_insert_mode`, 'replace');
             if (workflowParams[t].separator !== undefined)
                 workflowParams[t].separator = storage.get(`translator_${t}_separator`, workflowParams[t].separator);

@@ -26,6 +26,7 @@
   "insertModeAppend": "Thêm vào sau bản gốc (Append)",
   "insertModePrepend": "Thêm vào trước bản gốc (Prepend)",
   "insertModeHelpTxt": "Chọn cách chèn văn bản đã dịch.",
+  "insertModeHelpMarkdown": "Chọn chèn sau hoặc chèn trước để giữ cả bản gốc và bản dịch của từng đoạn, cách nhau một dòng trống.",
   "separatorLabel": "Dấu phân cách",
   "separatorPlaceholderSimple": "Ví dụ: \\n---\\n",
   "separatorHelp": "Ký tự dùng để phân cách văn bản gốc và văn bản dịch trong chế độ Append hoặc Prepend. <code>\\n</code> đại diện cho xuống dòng.",

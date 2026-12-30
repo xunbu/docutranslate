@@ -196,3 +196,16 @@ for (const [partial, glossaryErrors, expectedClass] of [
         }
     });
 }
+
+test('Markdown requests use the selected paragraph insertion mode', () => {
+    for (const mode of [undefined, 'append', 'prepend']) {
+        const tasks = useTasks({
+            form: { workflow_type: 'markdown_based', convert_engine: 'identity' },
+            workflowParams: { markdown_based: { insert_mode: mode } },
+            default_workflows: {}, queue_concurrent: ref(1),
+        }, { glossaryData: ref({}) }, { t: key => key });
+        const payload = tasks.buildPayload();
+        assert.equal(payload.insert_mode, mode || 'replace');
+        assert.equal(payload.separator, undefined);
+    }
+});

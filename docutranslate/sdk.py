@@ -370,7 +370,7 @@ class Client:
         :param concurrent: LLM 请求并发数。
         :param json_paths: [Json专用] JsonPath 列表 (如 '$.data.*')。
         :param translate_regions: [Excel专用] 翻译区域 (如 'Sheet1!A1:B10')。
-        :param insert_mode: [Docx/Xlsx/Txt] 译文插入模式 (replace, append, prepend)。
+        :param insert_mode: 译文插入模式 (replace, append, prepend)。Markdown 对照模式按段插入，以空行分隔。
         :param convert_engine: [PDF/OCR] 解析引擎 (identity, mineru, mineru_deploy)。
         :param mineru_token: [Mineru Cloud] API Token。
         :param md2docx_engine: Markdown 转 DOCX 引擎；省略时继承默认配置，显式传 None 禁用 DOCX 导出。

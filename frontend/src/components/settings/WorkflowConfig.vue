@@ -50,7 +50,7 @@
                 </div>
             </div>
             <!-- Common Separator -->
-            <div class="mb-3" v-if="currentWorkflowConfig.hasInsertMode"
+            <div class="mb-3" v-if="currentWorkflowConfig.hasInsertMode && workflowParams[form.workflow_type].separator !== undefined"
                  v-show="['append', 'prepend'].includes(workflowParams[form.workflow_type].insert_mode)">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ t('separatorLabel') }}</label>
                 <input type="text"
@@ -406,6 +406,10 @@ const openDefaultWorkflowModal = () => {
 
 const currentWorkflowConfig = computed(() => {
     const map = {
+        'markdown_based': {
+            hasInsertMode: true,
+            insertHelpKey: 'insertModeHelpMarkdown'
+        },
         'txt': {
             titleKey: 'txtSettingsTitleText',
             icon: 'bi-filetype-txt',
