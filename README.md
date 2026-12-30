@@ -514,6 +514,28 @@ result = client.translate("document.pdf")
 result.save(fmt="markdown")
 ```
 
+### 2.3. Ollama OCR for images and PDF pages
+
+Select **Ollama OCR (text only)** in the Markdown workflow. Install a vision model on your Ollama server first, for example `ollama pull glm-ocr`. Use the native server address, such as `http://127.0.0.1:11434`, without `/v1` or `/api/chat`. The default prompt `Text Recognition:` follows the [GLM-OCR example](https://ollama.com/library/glm-ocr). Change the model and prompt to suit your own vision model.
+
+For PDF input, install `pip install "docutranslate[ollama-ocr]"` in the environment running DocuTranslate, or `uv sync --extra ollama-ocr` from this repository. Single-frame images work without the PDF extra. The parser sends one image at a time to [Ollama's vision API](https://docs.ollama.com/capabilities/vision). It joins the recognized text in page order without extracting embedded pictures or preserving the page layout.
+
+```python
+from docutranslate.sdk import Client
+
+result = Client().translate(
+    "scan.pdf",
+    convert_engine="ollama_ocr",
+    ollama_ocr_base_url="http://127.0.0.1:11434",
+    ollama_ocr_model="glm-ocr",
+    ollama_ocr_prompt="Text Recognition:",
+    skip_translate=True,
+)
+result.save(fmt="markdown")
+```
+
+**Skip Translation** still runs OCR. To translate the recognized text, turn it off and configure a translation model separately.
+
 ## FAQ
 
 **Q: Output is in original language?**

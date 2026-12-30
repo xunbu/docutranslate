@@ -16,6 +16,9 @@ from docutranslate.utils.markdown_utils import embed_inline_image_from_zip
 from docutranslate.converter.converter_identity import ConverterIdentity
 from docutranslate.converter.x2md.converter_mineru import ConverterMineruConfig, ConverterMineru
 from docutranslate.converter.x2md.base import X2MarkdownConverterConfig, X2MarkdownConverter
+from docutranslate.converter.x2md.converter_ollama_ocr import (
+    ConverterOllamaOCR, ConverterOllamaOCRConfig, run_ocr_worker,
+)
 from docutranslate.exporter.md.md2html_exporter import MD2HTMLExporterConfig, MD2HTMLExporter
 from docutranslate.exporter.md.md2md_exporter import MD2MDExporter
 from docutranslate.exporter.md.md2mdzip_exporter import MD2MDZipExporter
@@ -43,6 +46,7 @@ class MarkdownBasedWorkflow(Workflow[MarkdownBasedWorkflowConfig, Document, Mark
         ConvertEngineType, Tuple[Type[X2MarkdownConverter | ConverterIdentity], Type[
             X2MarkdownConverterConfig]] | None] = {
         "mineru": (ConverterMineru, ConverterMineruConfig),
+        "ollama_ocr": (ConverterOllamaOCR, ConverterOllamaOCRConfig),
         "identity": (ConverterIdentity, None),
         "mineru_deploy": (ConverterMineruDeploy, ConverterMineruDeployConfig)
     }
@@ -127,7 +131,12 @@ class MarkdownBasedWorkflow(Workflow[MarkdownBasedWorkflowConfig, Document, Mark
         self.progress_tracker.update(percent=10, message="正在解析文档...")
         convert_engine, convert_config, translator_config, translator = self._pre_translate(self.document_original)
         self._translator = translator  # 保存translator引用
-        document_md = await asyncio.to_thread(self._get_document_md, convert_engine, convert_config)
+        if convert_engine == "ollama_ocr" and isinstance(convert_config, ConverterOllamaOCRConfig):
+            document_md = await run_ocr_worker(
+                convert_config, lambda config: self._get_document_md(convert_engine, config)
+            )
+        else:
+            document_md = await asyncio.to_thread(self._get_document_md, convert_engine, convert_config)
 
         # 翻译阶段 - 由 agent 更新细粒度进度
         await translator.translate_async(document_md)

@@ -514,6 +514,28 @@ result = client.translate("document.pdf")
 result.save(fmt="markdown")
 ```
 
+### 2.3. 用 Ollama OCR 识别图片和 PDF 页面
+
+在 Markdown 工作流中选择「Ollama OCR（仅文本）」。先在 Ollama 服务端安装视觉模型，例如执行 `ollama pull glm-ocr`。填写原生服务地址，例如 `http://127.0.0.1:11434`，不要添加 `/v1` 或 `/api/chat`。默认提示词 `Text Recognition:` 来自 [GLM-OCR 示例](https://ollama.com/library/glm-ocr)。可按实际模型修改名称和识别提示词。
+
+识别 PDF 时，请在运行 DocuTranslate 的 Python 环境执行 `pip install "docutranslate[ollama-ocr]"`，或在源码目录执行 `uv sync --extra ollama-ocr`。单帧图片无需安装 PDF 扩展。解析引擎将每张图片或渲染后的 PDF 页面逐一发送给指定的 [Ollama 视觉接口](https://docs.ollama.com/capabilities/vision)，按页序拼接识别文字，不单独提取插图或保留页面布局。
+
+```python
+from docutranslate.sdk import Client
+
+result = Client().translate(
+    "scan.pdf",
+    convert_engine="ollama_ocr",
+    ollama_ocr_base_url="http://127.0.0.1:11434",
+    ollama_ocr_model="glm-ocr",
+    ollama_ocr_prompt="Text Recognition:",
+    skip_translate=True,
+)
+result.save(fmt="markdown")
+```
+
+「跳过翻译」仍会调用 OCR。若要翻译识别出的文字，请关闭该选项，另行配置翻译模型。
+
 ## FAQ
 
 **Q: 翻译出来的还是原文？**

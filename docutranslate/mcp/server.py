@@ -58,6 +58,7 @@ _CONFIGURE_PASSTHROUGH_FIELDS = (
     "chunk_size", "concurrent", "temperature", "top_p", "retry", "timeout",
     "system_proxy_enable", "force_json", "rpm", "tpm", "custom_prompt",
     "convert_engine", "mineru_token", "model_version", "formula_ocr",
+    "ollama_ocr_base_url", "ollama_ocr_model", "ollama_ocr_prompt",
     "mineru_language", "mineru_deploy_base_url", "mineru_deploy_api_key",
     "mineru_deploy_backend", "mineru_deploy_effort",
     "mineru_deploy_parse_method", "mineru_deploy_formula_enable",
@@ -160,7 +161,7 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
             "extra_body": EXTRA_BODY,
             "glossary_generate_enable": GLOSSARY_GENERATE_ENABLE,
             # Convert engine settings
-            "convert_engine": CONVERT_ENGINE if CONVERT_ENGINE in ("mineru", "mineru_deploy") else None,
+            "convert_engine": CONVERT_ENGINE if CONVERT_ENGINE in ("mineru", "mineru_deploy", "ollama_ocr") else None,
             "md2docx_engine": MD2DOCX_ENGINE,
             # MinerU settings
             "mineru_token": MINERU_TOKEN,
@@ -247,6 +248,9 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
                 segment_mode: Optional[str] = None,
                 # Convert engine settings
                 convert_engine: Optional[str] = None,
+                ollama_ocr_base_url: Optional[str] = None,
+                ollama_ocr_model: Optional[str] = None,
+                ollama_ocr_prompt: Optional[str] = None,
                 md2docx_engine: Optional[str] = INHERIT,
                 # MinerU settings
                 mineru_token: Optional[str] = None,
@@ -288,7 +292,10 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
                 rpm: RPM limit (Requests Per Minute)
                 tpm: TPM limit (Tokens Per Minute)
                 custom_prompt: Custom system prompt
-                convert_engine: PDF conversion engine (identity, mineru, mineru_deploy)
+                convert_engine: PDF conversion engine (identity, mineru, mineru_deploy, ollama_ocr)
+                ollama_ocr_base_url: Ollama server base URL without /v1 or /api/chat
+                ollama_ocr_model: Vision model for OCR
+                ollama_ocr_prompt: Recognition prompt for each page
                 md2docx_engine: Markdown to docx engine; inherit keeps config, null disables DOCX
                 mineru_token: MinerU Cloud API Token
                 model_version: MinerU Cloud model version (pipeline, vlm, MinerU-HTML)
@@ -374,7 +381,7 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
 
             from urllib.parse import urlparse
 
-            for field_name in ("base_url", "mineru_deploy_base_url", "mineru_deploy_server_url"):
+            for field_name in ("base_url", "mineru_deploy_base_url", "mineru_deploy_server_url", "ollama_ocr_base_url"):
                 url = masked_config.get(field_name)
                 if not url:
                     continue
@@ -422,6 +429,9 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
                 provider: Optional[str] = None,
                 # Markdown 工作流参数
                 convert_engine: Optional[str] = None,
+                ollama_ocr_base_url: Optional[str] = None,
+                ollama_ocr_model: Optional[str] = None,
+                ollama_ocr_prompt: Optional[str] = None,
                 md2docx_engine: Optional[str] = INHERIT,
                 mineru_token: Optional[str] = None,
                 model_version: Optional[str] = None,
@@ -477,7 +487,10 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
                 rpm: RPM limit (Requests Per Minute)
                 tpm: TPM limit (Tokens Per Minute)
                 provider: LLM provider identifier
-                convert_engine: PDF conversion engine (identity, mineru, mineru_deploy)
+                convert_engine: PDF conversion engine (identity, mineru, mineru_deploy, ollama_ocr)
+                ollama_ocr_base_url: Ollama server base URL without /v1 or /api/chat
+                ollama_ocr_model: Vision model for OCR
+                ollama_ocr_prompt: Recognition prompt for each page
                 md2docx_engine: Markdown to docx engine; inherit keeps config, null disables DOCX
                 mineru_token: MinerU Cloud API Token
                 model_version: MinerU Cloud model version (pipeline, vlm, MinerU-HTML)

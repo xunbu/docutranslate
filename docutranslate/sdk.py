@@ -11,6 +11,7 @@ from typing import Optional, Literal, Dict, Any, List, Union
 
 from docutranslate.agents.agent import ThinkingMode
 from docutranslate.agents.provider import ProviderType
+from docutranslate.exporter.md.types import ConvertEngineType
 
 from docutranslate.core.schemas import GlossaryAgentConfigPayload, WorkflowType
 from docutranslate.core.factory import create_workflow_from_payload
@@ -167,7 +168,7 @@ class Client:
             retry: int = default_params["retry"],
             thinking: ThinkingMode = default_params["thinking"],
             system_proxy_enable: bool = default_params["system_proxy_enable"],
-            convert_engine: Optional[Literal["identity", "mineru", "mineru_deploy"]] = None,
+            convert_engine: Optional[ConvertEngineType] = None,
             mineru_token: str = "",
             extra_body: Optional[str] = None,
             temperature: Optional[float] = None,
@@ -235,7 +236,10 @@ class Client:
             separator: Optional[str] = None,
             segment_mode: Optional[Literal["line", "paragraph", "none"]] = None,
             translate_regions: Optional[List[str]] = None,
-            convert_engine: Optional[Literal["identity", "mineru", "mineru_deploy"]] = None,
+            convert_engine: Optional[ConvertEngineType] = None,
+            ollama_ocr_base_url: Optional[str] = None,
+            ollama_ocr_model: Optional[str] = None,
+            ollama_ocr_prompt: Optional[str] = None,
             mineru_token: Optional[str] = None,
             md2docx_engine: Union[Literal["python", "pandoc", "auto"], None, _Unset] = _UNSET,
             model_version: Optional[Literal["pipeline", "vlm", "MinerU-HTML"]] = None,
@@ -324,7 +328,10 @@ class Client:
             translate_regions: Optional[List[str]] = None,
 
             # --- 解析引擎 (PDF/OCR) ---
-            convert_engine: Optional[Literal["identity", "mineru", "mineru_deploy"]] = None,
+            convert_engine: Optional[ConvertEngineType] = None,
+            ollama_ocr_base_url: Optional[str] = None,
+            ollama_ocr_model: Optional[str] = None,
+            ollama_ocr_prompt: Optional[str] = None,
             mineru_token: Optional[str] = None,
             md2docx_engine: Union[Literal["python", "pandoc", "auto"], None, _Unset] = _UNSET,
             model_version: Optional[Literal["pipeline", "vlm", "MinerU-HTML"]] = None,
@@ -371,7 +378,10 @@ class Client:
         :param json_paths: [Json专用] JsonPath 列表 (如 '$.data.*')。
         :param translate_regions: [Excel专用] 翻译区域 (如 'Sheet1!A1:B10')。
         :param insert_mode: [Docx/Xlsx/Txt] 译文插入模式 (replace, append, prepend)。
-        :param convert_engine: [PDF/OCR] 解析引擎 (identity, mineru, mineru_deploy)。
+        :param convert_engine: [PDF/OCR] 解析引擎 (identity, mineru, mineru_deploy, ollama_ocr)。
+        :param ollama_ocr_base_url: Ollama 原生服务地址，如 http://127.0.0.1:11434。
+        :param ollama_ocr_model: Ollama 视觉模型名称。
+        :param ollama_ocr_prompt: 每页独立使用的识别提示词。
         :param mineru_token: [Mineru Cloud] API Token。
         :param md2docx_engine: Markdown 转 DOCX 引擎；省略时继承默认配置，显式传 None 禁用 DOCX 导出。
         :param mineru_deploy_base_url: [Mineru Local] 本地服务地址。

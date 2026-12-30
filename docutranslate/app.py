@@ -900,21 +900,21 @@ def service_capabilities():
 @service_router.get(
     "/engin-list",
     summary="获取可用的转换引擎",
-    description="返回当前服务支持的文档转换引擎列表，包括 MinerU Cloud、MinerU Local。",
+    description="返回当前服务支持的文档转换引擎列表，包括 MinerU Cloud、MinerU Local 和 Ollama OCR。",
     tags=["Application"],
     responses={
         200: {
             "description": "成功返回可用的转换引擎列表。",
             "content": {
                 "application/json": {
-                    "example": ["mineru", "mineru_deploy"]
+                    "example": ["mineru", "mineru_deploy", "ollama_ocr"]
                 }
             }
         }
     },
 )
 async def service_get_engin_list():
-    engin_list = ["mineru", "mineru_deploy"]
+    engin_list = ["mineru", "mineru_deploy", "ollama_ocr"]
     return JSONResponse(content=engin_list)
 
 
@@ -1037,7 +1037,10 @@ async def service_flat_translate(
         segment_mode: Optional[str] = Form(None, description="[Txt专用] 分段模式: line(按行), paragraph(按段), none(全文)"),
         translate_regions: Optional[List[str]] = Form(None, description="[Xlsx专用] 翻译区域列表, 如 'Sheet1!A1:B10'"),
         convert_engine: Optional[ConvertEngineType] = Form(None,
-                                                           description="[PDF/MD] 解析引擎: mineru, identity,mineru_deploy。留空时按文件后缀自动选择。"),
+                                                           description="[PDF/MD] 解析引擎: mineru, identity, mineru_deploy, ollama_ocr。留空时按文件后缀自动选择。"),
+        ollama_ocr_base_url: Optional[str] = Form(None, description="[Ollama OCR] 原生服务地址"),
+        ollama_ocr_model: Optional[str] = Form(None, description="[Ollama OCR] 视觉模型名称"),
+        ollama_ocr_prompt: Optional[str] = Form(None, description="[Ollama OCR] 每页的识别提示词"),
         mineru_token: Optional[str] = Form("", description="[MinerU Cloud] API Token"),
         model_version: str = Form("vlm", description="[MinerU Cloud] 模型版本: vlm, pipeline, MinerU-HTML"),
         mineru_language: str = Form("ch", description="[MinerU Cloud] 识别语言: ch, ch_server, en, japan, korean, chinese_cht, ta, te, ka, el, th, latin, arabic, cyrillic, east_slavic, devanagari"),
@@ -1142,6 +1145,9 @@ async def service_flat_translate(
         "segment_mode": segment_mode,
         "translate_regions": translate_regions,
         "convert_engine": convert_engine,
+        "ollama_ocr_base_url": ollama_ocr_base_url,
+        "ollama_ocr_model": ollama_ocr_model,
+        "ollama_ocr_prompt": ollama_ocr_prompt,
         "mineru_token": mineru_token,
         "model_version": model_version,
         "mineru_language": mineru_language,

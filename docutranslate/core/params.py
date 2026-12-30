@@ -33,7 +33,7 @@ def normalize_options(options, filename: str):
         data["json_paths"] = ["$..*"]
     if data["workflow_type"] == "markdown_based" and data.get("convert_engine") is None:
         data["convert_engine"] = (
-            (CONVERT_ENGINE if CONVERT_ENGINE in ("mineru", "mineru_deploy") else "mineru")
+            (CONVERT_ENGINE if CONVERT_ENGINE in ("mineru", "mineru_deploy", "ollama_ocr") else "mineru")
             if Path(filename).suffix.lower() in PARSER_INPUT_SUFFIXES else "identity"
         )
     return data
