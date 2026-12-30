@@ -22,7 +22,7 @@
                 <button
                     type="button"
                     class="px-3 py-1.5 text-sm border border-info text-info rounded hover:bg-info hover:text-white transition-colors inline-flex items-center"
-                    @click="openGlossaryModal"
+                    @click="openGlossaryModal()"
                 >
                     <Heroicon name="ClipboardDocumentListIcon" class="w-4 h-4 mr-1" />
                     <span>{{ t('viewGlossaryBtn') }} <span v-if="glossaryCount">({{ glossaryCount }})</span></span>

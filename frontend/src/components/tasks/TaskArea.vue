@@ -111,7 +111,7 @@ const handleTriggerFileInput = (uiId) => triggerFileInput(uiId);
 const handleCopyLog = (e, logs) => copyLog(e, logs);
 const handleOpenPreview = (task) => openPreview(task);
 const handlePrintPdf = (url) => printPdf(url);
-const handleToggleTaskState = (task) => toggleTaskState(task, errors);
+const handleToggleTaskState = (task, glossaryOnly) => toggleTaskState(task, errors, glossaryOnly);
 
 const handleShowQueueSettings = () => {
     if (openQueueSettings) {

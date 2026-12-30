@@ -396,6 +396,7 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
                 workflow_type: str = "auto",
                 skip_translate: bool = False,
                 glossary_generate_enable: Optional[bool] = None,
+                glossary_only: bool = False,
                 glossary_dict_json: str = "",
                 glossary_agent_config_json: str = "",
                 extra_body_json: Optional[str] = None,
@@ -462,6 +463,7 @@ if MCP_AVAILABLE and MCPServer is not None and Context is not None:
                 workflow_type: Workflow type (auto-detected if not specified)
                 skip_translate: Skip translation, only parse the document
                 glossary_generate_enable: Enable automatic glossary generation
+                glossary_only: Extract terms without translating. Requires glossary_generate_enable and skip_translate=False.
                 glossary_dict_json: Glossary dictionary JSON string, format: {"原文":"译文"}
                 glossary_agent_config_json: Glossary agent config JSON string (contains base_url, model_id, etc.)
                 extra_body_json: Extra request body parameters JSON string, will be merged into API request

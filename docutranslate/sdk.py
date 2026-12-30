@@ -47,7 +47,8 @@ class TranslationResult:
         self._workflow = workflow
         self._workflow_type = workflow_type
         self._original_filename = original_filename
-        self._mapping = _WORKFLOW_MAPPINGS.get(workflow_type)
+        translator = getattr(getattr(workflow, "config", None), "translator_config", None)
+        self._mapping = {} if getattr(translator, "glossary_only", False) else _WORKFLOW_MAPPINGS.get(workflow_type)
         md2docx_config = getattr(getattr(workflow, "config", None), "md2docx_exporter_config", None)
         if workflow_type == "markdown_based" and self._mapping and md2docx_config is None:
             self._mapping = {fmt: method for fmt, method in self._mapping.items() if fmt != "docx"}
@@ -259,6 +260,7 @@ class Client:
             mineru_deploy_server_url: Optional[str] = None,
             json_paths: Optional[List[str]] = None,
             glossary_generate_enable: Optional[bool] = None,
+            glossary_only: Optional[bool] = None,
             glossary_dict: Optional[Dict[str, str]] = None,
             glossary_agent_config: Optional[Union[GlossaryAgentConfigPayload, Dict[str, Any]]] = None,
             office_password: Optional[str] = None,
@@ -352,6 +354,7 @@ class Client:
             # --- JSON / 术语表 ---
             json_paths: Optional[List[str]] = None,
             glossary_generate_enable: Optional[bool] = None,
+            glossary_only: Optional[bool] = None,
             glossary_dict: Optional[Dict[str, str]] = None,
             glossary_agent_config: Optional[Union[GlossaryAgentConfigPayload, Dict[str, Any]]] = None,
 
@@ -367,6 +370,7 @@ class Client:
         :param file_path: 输入文件路径 (必需)。
         :param workflow_type: 工作流类型 (auto, docx, markdown_based, xlsx, json, txt)。
         :param skip_translate: 若为 True，仅进行解析/OCR，不调用 LLM 翻译。
+        :param glossary_only: 开启 glossary_generate_enable 后，可仅提取术语，通过 result.attachments 读取。
         :param concurrent: LLM 请求并发数。
         :param json_paths: [Json专用] JsonPath 列表 (如 '$.data.*')。
         :param translate_regions: [Excel专用] 翻译区域 (如 'Sheet1!A1:B10')。

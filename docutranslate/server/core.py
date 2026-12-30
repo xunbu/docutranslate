@@ -487,7 +487,7 @@ class TranslationService:
             workflow.read_bytes(content=file_contents, stem=file_stem, suffix=file_suffix)
             await workflow.translate_async()
 
-            task_logger.info("翻译完成，正在生成临时结果文件...")
+            task_logger.info("正在生成术语表附件..." if payload.glossary_only else "翻译完成，正在生成临时结果文件...")
             temp_dir = tempfile.mkdtemp(prefix=f"docutranslate_{task_id}_")
             task_state["temp_dir"] = temp_dir
             downloadable_files = {}
@@ -496,10 +496,11 @@ class TranslationService:
             is_cdn_available = True
             if self.httpx_client is not None:
                 try:
-                    await self.httpx_client.head(
-                        "https://s4.zstatic.net/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js",
-                        timeout=3,
-                    )
+                    if not payload.glossary_only:
+                        await self.httpx_client.head(
+                            "https://s4.zstatic.net/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js",
+                            timeout=3,
+                        )
                 except (httpx.TimeoutException, httpx.RequestError):
                     is_cdn_available = False
                     task_logger.warning("CDN连接失败，将使用本地JS进行渲染。")
@@ -507,7 +508,8 @@ class TranslationService:
                 is_cdn_available = False
                 task_logger.warning("HTTP客户端未初始化，将使用本地JS进行渲染。")
 
-            export_map = self._build_export_map(
+            # Never offer the untranslated source as a translation download.
+            export_map = {} if payload.glossary_only else self._build_export_map(
                 workflow, filename_stem, is_cdn_available
             )
 
@@ -527,7 +529,7 @@ class TranslationService:
                         f"生成 {file_type} 文件时出错: {export_error}", exc_info=True
                     )
 
-            if not downloadable_files:
+            if not downloadable_files and not payload.glossary_only:
                 raise RuntimeError("所有导出格式均失败，未生成可下载文件")
 
             attachment_files = {}
@@ -554,6 +556,9 @@ class TranslationService:
                             exc_info=True,
                         )
 
+            if payload.glossary_only and "glossary" not in attachment_files:
+                raise RuntimeError("未生成可供校对的术语表，正文未翻译。")
+
             end_time = time.time()
             duration = end_time - task_state["task_start_time"]
 
@@ -572,7 +577,8 @@ class TranslationService:
                     warning = f"{counters['unresolved_errors']}/{counters['request_count']} {description}"
                     warnings.append(warning)
                     task_logger.warning("%s（失败率 %.1f%%）", warning, counters["unresolved_error_rate"] * 100)
-            summary = "翻译完成，但" + "。".join(warnings) + "。" if warnings else "翻译完成！"
+            operation = "术语表提取完成，正文未翻译" if payload.glossary_only else "翻译完成"
+            summary = operation + "，但" + "。".join(warnings) + "。" if warnings else operation + "！"
             status_message = f"{summary}用时 {duration:.2f} 秒。"
 
             task_state.update(
@@ -587,7 +593,7 @@ class TranslationService:
                     "statistics": statistics,
                 }
             )
-            task_logger.info(f"翻译完成，用时 {duration:.2f} 秒。")
+            task_logger.info(f"{operation}，用时 {duration:.2f} 秒。")
 
         except asyncio.CancelledError:
             end_time = time.time()

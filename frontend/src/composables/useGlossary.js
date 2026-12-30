@@ -132,9 +132,9 @@ export function useGlossary() {
         glossaryData.value = {};
     };
 
-    const openGlossaryModal = () => {
+    const openGlossaryModal = (attachmentUrl) => {
         if (glossaryModalRef.value) {
-            glossaryModalRef.value.show();
+            glossaryModalRef.value.show(attachmentUrl);
         }
     };
 

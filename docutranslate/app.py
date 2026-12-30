@@ -1058,6 +1058,7 @@ async def service_flat_translate(
                                                        description="[MinerU Local] Server URL (backend='vlm-http-client'时使用)"),
         json_paths: Optional[List[str]] = Form(None, description="[Json专用] JsonPath 表达式列表, 如 '$.name'"),
         glossary_generate_enable: bool = Form(False, description="是否开启术语表自动生成"),
+        glossary_only: bool = Form(False, description="仅提取术语，不翻译正文"),
         glossary_dict_json: Optional[str] = Form("", description="术语表字典 JSON 字符串, 格式: {'原文':'译文'}"),
         glossary_agent_config_json: Optional[str] = Form("",
                                                          description="术语表 Agent 配置 JSON 字符串 (包含 base_url, model_id 等)"),
@@ -1160,6 +1161,7 @@ async def service_flat_translate(
         "mineru_deploy_server_url": mineru_deploy_server_url,
         "json_paths": json_paths,
         "glossary_generate_enable": glossary_generate_enable,
+        "glossary_only": glossary_only,
         "glossary_dict": parsed_glossary_dict,
         "glossary_agent_config": parsed_glossary_agent
     }

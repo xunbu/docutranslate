@@ -228,6 +228,9 @@ class BaseWorkflowParams(BaseModel):
     glossary_generate_enable: bool = Field(
         default=GLOSSARY_GENERATE_ENABLE, description="是否开启术语表自动生成。"
     )
+    glossary_only: bool = Field(
+        default=False, description="仅提取供校对的术语表，不翻译正文。须开启术语表生成并关闭跳过翻译。"
+    )
     glossary_agent_config: Optional[GlossaryAgentConfigPayload] = Field(
         None,
         description="用于术语表生成的Agent的配置。如果 `glossary_generate_enable` 为 `True`，此项必填。",
@@ -252,6 +255,12 @@ class BaseWorkflowParams(BaseModel):
     streaming: bool = LLM_STREAMING
     stream_idle_timeout: float = STREAM_IDLE_TIMEOUT
     non_stream_timeout: Optional[float] = NON_STREAM_TIMEOUT
+
+    @model_validator(mode="after")
+    def check_glossary_only(self):
+        if self.glossary_only and (self.skip_translate or not self.glossary_generate_enable):
+            raise ValueError("glossary_only 要求 glossary_generate_enable=True 且 skip_translate=False")
+        return self
 
     @model_validator(mode="before")
     @classmethod
