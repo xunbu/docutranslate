@@ -21,6 +21,7 @@ from pydantic import (
     ConfigDict,
 )
 
+from docutranslate.exporter.md.types import ConvertEngineType
 from docutranslate.agents.agent import ThinkingMode
 from docutranslate.agents.thinking.thinking_factory import ProviderType
 from docutranslate.config import (
@@ -37,6 +38,7 @@ from docutranslate.config import (
     # MarkdownWorkflowParams defaults
     CONVERT_ENGINE, MD2DOCX_ENGINE, MINERU_TOKEN, MINERU_DEPLOY_BASE_URL, MINERU_DEPLOY_API_KEY,
     MODEL_VERSION, FORMULA_OCR, MINERU_LANGUAGE,
+    OLLAMA_OCR_BASE_URL, OLLAMA_OCR_MODEL, OLLAMA_OCR_PROMPT,
     MINERU_DEPLOY_BACKEND, MINERU_DEPLOY_PARSE_METHOD,
     MINERU_DEPLOY_EFFORT, MINERU_DEPLOY_TABLE_ENABLE,
     MINERU_DEPLOY_FORMULA_ENABLE, MINERU_DEPLOY_IMAGE_ANALYSIS,
@@ -329,7 +331,10 @@ class BaseWorkflowParams(BaseModel):
 # 这是必须添加的关键部分，让 Auto 模式能够显式识别这些参数
 class UniversalParamsMixin(BaseModel):
     # Markdown/PDF 相关
-    convert_engine: Optional[Literal["identity", "mineru", "mineru_deploy"]] = None
+    convert_engine: Optional[ConvertEngineType] = None
+    ollama_ocr_base_url: Optional[str] = None
+    ollama_ocr_model: Optional[str] = None
+    ollama_ocr_prompt: Optional[str] = None
     mineru_token: Optional[str] = None
     model_version: Optional[Literal["pipeline", "vlm", "MinerU-HTML"]] = None
     formula_ocr: Optional[bool] = None
@@ -380,12 +385,10 @@ class MarkdownWorkflowParams(BaseWorkflowParams):
     workflow_type: Literal["markdown_based"] = Field(
         ..., description="指定使用基于Markdown的翻译工作流。"
     )
-    convert_engine: Literal[
-        "identity", "mineru", "mineru_deploy"
-    ] = Field(
+    convert_engine: ConvertEngineType = Field(
         CONVERT_ENGINE,
         description="选择将文件解析为markdown的引擎。'mineru_deploy' 适用于本地部署的 MinerU 服务。如果输入文件是.md，此项可为`identity`或不传。",
-        examples=["identity", "mineru", "mineru_deploy"],
+        examples=["identity", "mineru", "mineru_deploy", "ollama_ocr"],
     )
     md2docx_engine: Literal["python", "pandoc", "auto"] | None = Field(
         MD2DOCX_ENGINE,
@@ -394,6 +397,11 @@ class MarkdownWorkflowParams(BaseWorkflowParams):
     )
 
     # --- Engine-Specific Parameters ---
+
+    # -- For "ollama_ocr" --
+    ollama_ocr_base_url: str = Field(OLLAMA_OCR_BASE_URL, description="Ollama 原生服务地址，不加 /v1 或 /api/chat")
+    ollama_ocr_model: str = Field(OLLAMA_OCR_MODEL, description="Ollama 视觉模型名称")
+    ollama_ocr_prompt: str = Field(OLLAMA_OCR_PROMPT, description="识别每页文字时使用的提示词")
 
     # -- For "mineru" (Cloud API) --
     # 修改: 默认值改为 ""

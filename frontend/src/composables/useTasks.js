@@ -261,6 +261,10 @@ export function useTasks(settings, glossary, i18n) {
                 basePayload.model_version = form.model_version;
                 basePayload.formula_ocr = form.formula_ocr;
                 basePayload.mineru_language = form.mineru_language;
+            } else if (form.convert_engine === 'ollama_ocr') {
+                for (const key of ['ollama_ocr_base_url', 'ollama_ocr_model', 'ollama_ocr_prompt']) {
+                    if (form[key]?.trim()) basePayload[key] = form[key];
+                }
             } else if (form.convert_engine === 'mineru_deploy') {
                 basePayload.mineru_deploy_base_url = emptyToNull(form.mineru_deploy_base_url);
                 basePayload.mineru_deploy_api_key = emptyToNull(form.mineru_deploy_api_key);
@@ -317,6 +321,14 @@ export function useTasks(settings, glossary, i18n) {
         }
 
         if (workflowType === 'markdown_based') {
+            if (form.convert_engine === 'ollama_ocr') {
+                for (const key of ['ollama_ocr_base_url', 'ollama_ocr_model', 'ollama_ocr_prompt']) {
+                    if (!form[key]?.trim()) {
+                        if (errors) errors[key] = true;
+                        isValid = false;
+                    }
+                }
+            }
             if (form.convert_engine === 'mineru' && !form.mineru_token) { if (errors) errors.mineru_token = true; isValid = false; }
             if (form.convert_engine === 'mineru_deploy' && !form.mineru_deploy_base_url) { if (errors) errors.mineru_deploy_base_url = true; isValid = false; }
         } else if (workflowType === 'json') {

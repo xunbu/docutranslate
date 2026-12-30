@@ -9,6 +9,7 @@ from docutranslate.core.schemas import TranslatePayload, MarkdownWorkflowParams,
     XlsxWorkflowParams, DocxWorkflowParams, SrtWorkflowParams, EpubWorkflowParams, HtmlWorkflowParams, \
     AssWorkflowParams, PPTXWorkflowParams
 from docutranslate.converter.x2md.converter_mineru import ConverterMineruConfig
+from docutranslate.converter.x2md.converter_ollama_ocr import ConverterOllamaOCRConfig
 from docutranslate.converter.x2md.converter_mineru_deploy import ConverterMineruDeployConfig
 from docutranslate.exporter.ass.ass2html_exporter import Ass2HTMLExporterConfig
 from docutranslate.exporter.docx.docx2html_exporter import Docx2HTMLExporterConfig
@@ -84,6 +85,11 @@ def create_workflow_from_payload(payload: TranslatePayload, logger: logging.Logg
                                                      formula_ocr=payload.formula_ocr,
                                                      model_version=payload.model_version,
                                                      language=payload.mineru_language)
+        elif payload.convert_engine == "ollama_ocr":
+            converter_config = ConverterOllamaOCRConfig(
+                logger=logger, base_url=payload.ollama_ocr_base_url,
+                model=payload.ollama_ocr_model, prompt=payload.ollama_ocr_prompt,
+            )
         elif payload.convert_engine == "mineru_deploy":
             converter_config = ConverterMineruDeployConfig(base_url=payload.mineru_deploy_base_url,
                                                            api_key=payload.mineru_deploy_api_key or "",

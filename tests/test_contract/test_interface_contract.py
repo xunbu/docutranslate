@@ -310,7 +310,7 @@ def test_conversion_engine_schema_matches_workflow_registry():
     from docutranslate.core.schemas import MarkdownWorkflowParams, UniversalParamsMixin
     from docutranslate.workflow.md_based_workflow import MarkdownBasedWorkflow
 
-    expected = {"identity", "mineru", "mineru_deploy"}
+    expected = {"identity", "mineru", "mineru_deploy", "ollama_ocr"}
     schema = MarkdownWorkflowParams.model_json_schema()
     assert set(schema["properties"]["convert_engine"]["enum"]) == expected
     universal_schema = UniversalParamsMixin.model_json_schema()

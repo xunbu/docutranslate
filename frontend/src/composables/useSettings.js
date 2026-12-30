@@ -61,6 +61,9 @@ export function useSettings() {
         base_url: false,
         mineru_token: false,
         mineru_deploy_base_url: false,
+        ollama_ocr_base_url: false,
+        ollama_ocr_model: false,
+        ollama_ocr_prompt: false,
         custom_to_lang: false,
         json_paths: false
     });
@@ -69,6 +72,9 @@ export function useSettings() {
     const form = reactive({
         workflow_type: 'markdown_based',
         convert_engine: 'mineru',
+        ollama_ocr_base_url: 'http://127.0.0.1:11434',
+        ollama_ocr_model: 'glm-ocr',
+        ollama_ocr_prompt: 'Text Recognition:',
         md2docx_engine: 'auto',
         mineru_token: '',
         model_version: 'vlm',
@@ -171,9 +177,12 @@ export function useSettings() {
     const loadMainConfig = (defaults) => {
         form.workflow_type = storage.get(STORAGE.keys.WORKFLOW, 'markdown_based');
         const savedEngine = storage.get(STORAGE.keys.ENGINE, 'mineru');
-        form.convert_engine = ['identity', 'mineru', 'mineru_deploy'].includes(savedEngine)
+        form.convert_engine = ['identity', 'mineru', 'mineru_deploy', 'ollama_ocr'].includes(savedEngine)
             ? savedEngine
             : 'mineru';
+        for (const key of ['ollama_ocr_base_url', 'ollama_ocr_model', 'ollama_ocr_prompt']) {
+            form[key] = storage.get(key, form[key]);
+        }
         const md2docxVal = storage.get(STORAGE.keys.MD2DOCX, 'auto');
         form.md2docx_engine = md2docxVal === 'null' ? null : md2docxVal;
         form.mineru_token = storage.get('translator_mineru_token', '');
@@ -320,6 +329,9 @@ export function useSettings() {
         const f = form;
         storage.set(STORAGE.keys.WORKFLOW, f.workflow_type);
         storage.set(STORAGE.keys.ENGINE, f.convert_engine);
+        for (const key of ['ollama_ocr_base_url', 'ollama_ocr_model', 'ollama_ocr_prompt']) {
+            storage.set(key, f[key]);
+        }
         storage.set(STORAGE.keys.MD2DOCX, f.md2docx_engine);
         storage.set('translator_mineru_token', f.mineru_token);
         storage.set('translator_model_version', f.model_version);

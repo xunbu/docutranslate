@@ -150,6 +150,24 @@
                 <div class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ t('parsingEngineHelp') }}</div>
             </div>
 
+            <div v-if="form.convert_engine === 'ollama_ocr'" class="mb-3 text-sm">
+                <p class="mb-2 text-gray-500 dark:text-gray-400">{{ t('ollamaOcrHelp') }}</p>
+                <label v-for="key in ['ollama_ocr_base_url', 'ollama_ocr_model']" :key="key" class="block mb-2">
+                    {{ t(key) }}
+                    <input type="text" v-model="form[key]" required
+                           class="block w-full border rounded px-3 py-1.5 mt-1 dark:bg-gray-700 dark:border-gray-600"
+                           :class="{ 'border-red-500 dark:border-red-400': errors[key] }"
+                           @change="saveSetting(key, form[key]); clearError(key)">
+                </label>
+                <label class="block">
+                    {{ t('ollama_ocr_prompt') }}
+                    <textarea v-model="form.ollama_ocr_prompt" rows="2" required
+                              class="block w-full border rounded px-3 py-1.5 mt-1 dark:bg-gray-700 dark:border-gray-600"
+                              :class="{ 'border-red-500 dark:border-red-400': errors.ollama_ocr_prompt }"
+                              @change="saveSetting('ollama_ocr_prompt', form.ollama_ocr_prompt); clearError('ollama_ocr_prompt')"></textarea>
+                </label>
+            </div>
+
             <!-- Mineru Cloud Config -->
             <div v-if="form.convert_engine === 'mineru'">
                 <div class="mb-3">
