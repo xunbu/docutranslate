@@ -138,3 +138,23 @@ def test_seeded_fuzz_round_trip():
         limit = rng.choice([5, 16, 64, 256])
         chunks, separators = split_markdown_with_layout(text, max_block_size=limit)
         assert join_markdown_with_layout(chunks, separators) == text, (text, limit)
+
+@pytest.mark.parametrize("table", [
+    "<table><tr><td><TABLE><tr><td>inside</td></tr></TABLE></td><td>tail</td></tr></table>",
+    '<table title="</table>"><tr><td>quoted</td></tr></table>',
+    "<table><tr><td><!-- </table> -->after comment</td></tr></table>",
+    "<table><tr><td><script>const marker = '</table>';</script>text</td></tr></table>",
+])
+def test_html_table_ends_only_at_the_outer_closing_tag(table):
+    after = "<table><tr><td>second</td></tr></table>"
+    source = "before\r\n\r\n" + table + "\r\n\r\n" + after + "\n\nafter"
+    chunks, separators = split_markdown_with_layout(source, max_block_size=16)
+    assert chunks == ["before", table, after, "after"]
+    assert join_markdown_with_layout(chunks, separators) == source
+
+
+def test_unclosed_outer_table_does_not_swallow_the_rest_of_the_document():
+    source = "<table><tr><td><table>inner</table>\n\n" + "more text " * 30
+    chunks, separators = split_markdown_with_layout(source, max_block_size=16)
+    assert len(chunks) > 10
+    assert join_markdown_with_layout(chunks, separators) == source

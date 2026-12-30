@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2025 QinHan
 # SPDX-License-Identifier: MPL-2.0
 import re
-from typing import List, Tuple
+from html.parser import HTMLParser
+from typing import Iterator, List, Tuple
 
 # 定义一个特殊的合并标记，用于在 separators 中标记“这是一个被切断的代码块，需要无缝合并”
 # 包含生僻字符防止冲突
@@ -17,6 +18,47 @@ _PIPE_TABLE = (
 )
 _HTML_TABLE = r'(?is:<table(?=[\s>]).*?</table\s*>)'
 _TABLE = rf'(?:{_HTML_TABLE}|{_PIPE_TABLE})'
+
+
+class _TableParser(HTMLParser):
+    """Track real table boundaries, including nested tables and quoted markup."""
+    depth = 0
+    complete = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "table":
+            self.depth += 1
+
+    def handle_endtag(self, tag):
+        if tag == "table" and self.depth:
+            self.depth -= 1
+            self.complete = self.depth == 0
+
+
+_TABLE_END = re.compile(r"</table\s*>", re.IGNORECASE)
+
+
+def _special_parts(text: str, pattern: str) -> Iterator[str]:
+    tokens = re.compile(pattern)
+    cursor = 0
+    while token := tokens.search(text, cursor):
+        yield text[cursor:token.start()]
+        cursor = token.end()
+        if text[token.start():token.start() + 6].lower() == "<table":
+            # The first apparent end tag can be part of an attribute, a
+            # comment or a nested table. Feed only up to each possible end.
+            parser = _TableParser()
+            start = token.start()
+            for close in _TABLE_END.finditer(text, start):
+                parser.feed(text[start:close.end()])
+                if parser.complete:
+                    cursor = close.end()
+                    break
+                start = close.end()
+            # If the outer table is malformed, keep the original match
+            # rather than consuming unrelated text through end of document.
+        yield text[token.start():cursor]
+    yield text[cursor:]
 
 
 def is_placeholder(text: str) -> bool:
@@ -102,7 +144,7 @@ class MarkdownBlockSplitter:
         return chunks, final_separators
 
     def _tokenize(self, text: str) -> Tuple[List[str], List[str]]:
-        parts = re.split(self.special_token_pattern, text)
+        parts = _special_parts(text, self.special_token_pattern)
 
         blocks = []
         separators = []
