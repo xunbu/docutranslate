@@ -110,3 +110,40 @@ def test_markdown_workflow_insert_mode(options, expected):
     document = MarkdownDocument(suffix=".md", content=b"Alpha\n\nBeta")
     MDTranslator(config).translate(document)
     assert document.content == b"Alpha\n\nBeta"
+
+@pytest.mark.parametrize("marker", ["`", "~"])
+@pytest.mark.parametrize("size", [20, 5000])
+@pytest.mark.parametrize("mode", ["append", "prepend"])
+def test_long_fence_keeps_inner_examples_intact(marker, size, mode):
+    source = f"{marker * 4}md\n{marker * 3}text\nAlpha\n\nBeta\n{marker * 3}\n{marker * 4}"
+    translated = source.replace("Alpha", "甲").replace("Beta", "乙")
+    output, requests = render(source, mode, size=size)
+    assert output == "\n\n".join([source, translated] if mode == "append" else [translated, source])
+    assert requests == render(source, "replace", size=size)[1]
+
+
+@pytest.mark.parametrize("marker", ["```", "~~~"])
+def test_inline_fence_marker_is_not_a_closing_line(marker):
+    example = f"{marker}md\r\nAlpha {marker} example\r\n\r\nBeta\r\n{marker}"
+    translated = example.replace("Alpha", "甲").replace("Beta", "乙")
+    output, _ = render(example + "\r\n\r\nAlpha", "append")
+    assert output == "\r\n\r\n".join([example, translated, "Alpha", "甲"])
+
+
+@pytest.mark.parametrize("first", [
+    "<table><tr><td><table><tr><td>Alpha</td></tr></table>",
+    "<table><tr><td>Alpha <!-- </table> -->",
+])
+@pytest.mark.parametrize("size", [20, 5000])
+def test_inner_table_end_does_not_split_bilingual_output(first, size):
+    table = first + "\n\nBeta</td></tr></table>"
+    translated = table.replace("Alpha", "甲").replace("Beta", "乙")
+    output, _ = render(table + "\n\nAlpha", "append", size=size)
+    assert output == "\n\n".join([table, translated, "Alpha", "甲"])
+
+
+def test_literal_table_tag_in_fenced_example_does_not_hide_next_gap():
+    example = "~~~~md\n~~~html\nAlpha <table>\n\nBeta\n~~~\n~~~~"
+    translated = example.replace("Alpha", "甲").replace("Beta", "乙")
+    output, _ = render(example + "\n\nAlpha", "prepend", size=20)
+    assert output == "\n\n".join([translated, example, "甲", "Alpha"])
