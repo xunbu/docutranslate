@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2025 QinHan
 # SPDX-License-Identifier: MPL-2.0
+import base64
+import re
 from dataclasses import dataclass
+from functools import cache
+
 import jinja2
 import markdown
 from docutranslate.exporter.md.base import MDExporter, MDExporterConfig
@@ -23,6 +27,22 @@ def _get_local_content(path: str) -> str:
     if path not in _LOCAL_CACHE:
         _LOCAL_CACHE[path] = resource_path(path).read_text(encoding="utf-8")
     return _LOCAL_CACHE[path]
+
+
+@cache
+def _local_katex_css() -> str:
+    # The downloaded HTML has no adjacent fonts/ directory. Embed only the
+    # WOFF2 source of each bundled face, avoiding duplicate WOFF/TTF copies.
+    def embed_font(match):
+        data = resource_path(f"static/katex/fonts/{match[1]}").read_bytes()
+        encoded = base64.b64encode(data).decode("ascii")
+        return f'url(data:font/woff2;base64,{encoded}) format("woff2")'
+
+    return re.sub(
+        r'url\(fonts/(KaTeX_[\w-]+\.woff2)\)[^;}\n]*',
+        embed_font,
+        _get_local_content("static/katex/katex.css"),
+    )
 
 
 class MD2HTMLExporter(MDExporter):
@@ -57,7 +77,7 @@ class MD2HTMLExporter(MDExporter):
         else:
             # CDN 不可用时，嵌入本地文件
             pico = f'<style>{_get_local_content("static/pico.css")}</style>'
-            katex_css = f'<style>{_get_local_content("static/katex/katex.css")}</style>'
+            katex_css = f'<style>{_local_katex_css()}</style>'
             katex_js = f'<script>{_get_local_content("static/katex/katex.js")}</script>'
             copy_tex_css = f'<style>{_get_local_content("static/katex/copy-tex.min.css")}</style>'
             copy_tex_js = f'<script>{_get_local_content("static/katex/copy-tex.min.js")}</script>'

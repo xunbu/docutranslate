@@ -125,6 +125,15 @@ docker run -d -p 8010:8010 xunbu/docutranslate:latest
 - **API 文档**: 完整的 API 文档（Swagger UI）位于 `http://127.0.0.1:8010/docs`。
 - MCP：启用sse服务访问端点位于`http://127.0.0.1:8010/mcp/sse` (--with-mcp方式启动) 或 `http://127.0.0.1:8000/mcp/sse` (--mcp方式启动)
 
+## 离线使用本地翻译服务
+
+1. 提前安装 DocuTranslate、下载模型并启动本地推理服务。在启动 DocuTranslate 的工作目录中创建或编辑 `.env`，加入 `DOCUTRANSLATE_HTML_CDN=false`。
+2. 运行 `docutranslate -i`，打开 `http://127.0.0.1:8010`。此方式无需安装或启用 MCP。
+3. 在翻译模型中选择 Ollama（`http://127.0.0.1:11434/v1`）、LM Studio（`http://127.0.0.1:1234/v1`），或填写自定义的 OpenAI 兼容 API 基础地址。填入已加载的模型 ID。若本地服务无需鉴权，可用 `xx` 作为 API Key 占位值。
+4. 先用一个纯文本文件测试。Markdown 选择 `identity` 即可。PDF 和图片需另行启动本地 MinerU，并选择 `mineru_deploy`。如启用自动术语表，也请使用本地模型。
+
+此设置仅关闭 HTML 导出时的 CDN 探测和外部资源加载。内嵌脚本和公式字体会增大 HTML 文件。API 或 SDK 可用 `html_exporter_options={"cdn": false}` 单独覆盖默认值（Python 中写 `False`）。文档自带的外链图片等内容仍可能联网，请先替换为本地资源。
+
 ## MCP 配置
 
 DocuTranslate 可以用作 MCP（Model Context Protocol）服务器。详细文档请参考 [MCP 文档](./docutranslate/mcp/README.md)。

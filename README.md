@@ -125,6 +125,15 @@ For ease of use, DocuTranslate provides a fully functional Web Interface and RES
 - **API Documentation**: Full API documentation (Swagger UI) is located at `http://127.0.0.1:8010/docs`.
 - MCP: SSE service endpoint is at `http://127.0.0.1:8010/mcp/sse` (started with --with-mcp) or `http://127.0.0.1:8000/mcp/sse` (started with --mcp)
 
+## Using a local translation service offline
+
+1. Install DocuTranslate, download your model and start the local inference server before going offline. Add `DOCUTRANSLATE_HTML_CDN=false` to a `.env` file in the directory where you start DocuTranslate.
+2. Run `docutranslate -i` and open `http://127.0.0.1:8010`. This works without installing or enabling MCP.
+3. Choose Ollama (`http://127.0.0.1:11434/v1`), LM Studio (`http://127.0.0.1:1234/v1`) or a custom OpenAI-compatible base URL. Enter the loaded model ID. Use `xx` as the API key if the local server requires no authentication.
+4. Try a plain text file first. Use `identity` for Markdown. For PDFs and images, run MinerU locally and select `mineru_deploy`. If you enable glossary generation, use a local model for it too.
+
+The setting disables CDN checks and embeds the HTML exporter's assets, including math fonts, which makes downloads larger. To override the default for one request, set `html_exporter_options` to `{"cdn": false}` (use `False` in Python). External resources in your input, such as remote images, can still trigger network requests. Replace them with local resources before going offline.
+
 ## MCP Configuration
 
 DocuTranslate can be used as an MCP (Model Context Protocol) server. For detailed documentation, see [MCP Documentation](./docutranslate/mcp/README.md).
